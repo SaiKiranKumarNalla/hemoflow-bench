@@ -7,28 +7,61 @@
   <title>hemoflow — Interactive RBC Encapsulation Corpus (G1–G13)</title>
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='16' rx='13' ry='8' fill='%23e11d48' stroke='%23ffffff' stroke-width='2'/%3E%3Cellipse cx='16' cy='16' rx='5.5' ry='3.2' fill='%236e0a24'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="logo">hemoflow</span>
-      <span class="sub">2D Euler–Euler blood-flow corpus · G1–G13 · V1/V2/V4 · 1,139 CFD runs</span>
+      <span class="sub">Interactive 2D microfluidic blood-flow corpus</span>
     </div>
     <div class="top-right">
-      <a href="https://github.com/SaiKiranKumarNalla/hemoflow-bench" target="_blank" rel="noopener">GitHub ·
-        hemoflow</a>
+      <a href="https://github.com/SaiKiranKumarNalla/hemoflow-bench" target="_blank" rel="noopener">GitHub · hemoflow</a>
       <span id="status-pill" class="pill">loading…</span>
     </div>
   </header>
+
+  <section class="intro">
+    <p><b>What you see.</b> A <b>2D microfluidic</b> channel seen in the channel-width plane (top view of the flow
+      path), with blood flowing left to right. Pick a <b>geometry family</b> (G1–G13), a <b>model</b> (V1, V2, V4) and move the
+      <b>flow / blood</b> sliders: the fields are <b>blended from the precomputed CFD runs</b> of that family (no solver runs in your browser).</p>
+    <p class="muted"><b>Units.</b> Everything is in star units: lengths are divided by the inlet channel width h1,
+      velocities by the inlet mean speed U. Physical lengths in µm are shown for the selected run
+      (x[µm] = x* · h1); inlet wall shear stress is shown in Pa. The bundle has no channel depth, so flow rate in µL/min is not available.</p>
+    <details class="help">
+      <summary>How to read this page, and what G1–G13 / V1 / V2 / V4 mean</summary>
+      <div class="help-grid">
+        <div>
+          <h3>Models (variants)</h3>
+          <ul>
+            <li><b>V1 Newtonian</b> · constant viscosity, single phase (OpenFOAM simpleFoam). No φ field.</li>
+            <li><b>V2 Bird–Carreau</b> · shear-thinning blood viscosity, single phase (OpenFOAM). No φ field.</li>
+            <li><b>V4 two-phase Euler–Euler</b> · plasma + RBC volume fraction φ (V4 only) with migration away from walls (FEniCSx). Only V4 solves φ; the cell-free layer (CFL) is the low-φ band at the walls.</li>
+            <li><b>V4 − V1</b> · difference of the two velocity/pressure fields (shows what two-phase physics changes).</li>
+          </ul>
+          <h3>Reading the picture</h3>
+          <ul>
+            <li>Colour = the chosen field, scale on the colour bar (with units). Use <b>Fixed scale</b> to keep the same colours when you move a slider.</li>
+            <li>White lines = streamlines. Red ellipses = <b>tracer glyphs</b> advected by the field to show motion; they are not a cell-resolved simulation.</li>
+            <li>Hover or touch the channel: the dashed line sets where the two profile plots cut across the channel.</li>
+            <li>Sliders blend between simulated runs; the channel <b>shape snaps to the nearest simulated geometry</b>. Use "Snap" to land on an exact CFD run.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Geometry families</h3>
+          <table id="family-legend" class="legend"></table>
+        </div>
+      </div>
+    </details>
+  </section>
 
   <main class="layout">
     <!-- LEFT: design / physics controls -->
     <aside class="panel controls">
       <section class="card">
         <h2>Geometry family</h2>
-        <select id="family-select"></select>
+        <select id="family-select" aria-label="Geometry family"></select>
         <div id="family-desc" class="muted small"></div>
         <div id="family-topo" class="topo"></div>
       </section>
@@ -36,18 +69,19 @@
       <section class="card">
         <h2>Model / variant</h2>
         <select id="variant-select">
-          <option value="V4">V4 · Wu two-phase Euler–Euler (FEniCSx)</option>
-          <option value="V2">V2 · Bird–Carreau shear-thinning (OpenFOAM)</option>
-          <option value="V1">V1 · Newtonian (OpenFOAM)</option>
-          <option value="V4-V1">V4 − V1 · two-phase delta</option>
+          <option value="V4">V4 · two-phase Euler–Euler (plasma + RBC φ)</option>
+          <option value="V2">V2 · Bird–Carreau shear-thinning</option>
+          <option value="V1">V1 · Newtonian</option>
+          <option value="V4-V1">V4 − V1 · difference</option>
         </select>
-        <h2>Field layer</h2>
+        <div id="variant-desc" class="muted small"></div>
+        <h2>Field shown</h2>
         <select id="field-select">
-          <option value="speed">Velocity |u*|</option>
-          <option value="phi">RBC volume fraction φ</option>
-          <option value="p">Pressure p*</option>
-          <option value="shear">Shear rate γ̇* = √(2D:D)</option>
-          <option value="vort">Vorticity / recirculation</option>
+          <option value="speed">Velocity |u*| (÷ U)</option>
+          <option value="phi">RBC volume fraction φ (V4 only)</option>
+          <option value="p">Pressure p* (dimensionless)</option>
+          <option value="shear">Shear rate γ̇* = √(2D:D) (× U/h1)</option>
+          <option value="vort">Vorticity ω* (× U/h1)</option>
         </select>
       </section>
 
@@ -59,18 +93,24 @@
       </section>
 
       <section class="card">
-        <h2>RBC streamlines</h2>
-        <label class="row">RBC count <input id="rbc-count" type="range" min="100" max="600" step="50" value="250"><span
+        <h2>Colour scale</h2>
+        <label class="row chk"><input id="fixed-scale" type="checkbox" checked> Fixed scale (same colours across all runs of this family)</label>
+        <div class="muted small" id="scale-note"></div>
+      </section>
+
+      <section class="card">
+        <h2>Overlays</h2>
+        <label class="row">Tracer glyphs <input id="rbc-count" type="range" min="100" max="600" step="50" value="250"><span
             id="rbc-count-val">250</span></label>
         <label class="row chk"><input id="show-streamlines" type="checkbox" checked> streamlines</label>
-        <label class="row chk"><input id="show-rbcs" type="checkbox" checked> RBC glyphs</label>
-        <label class="row chk"><input id="phi-weight" type="checkbox" checked> weight by φ (V4 CFL)</label>
-        <label class="row chk"><input id="expand-y" type="checkbox" checked> Auto-expand Y (CFL view)</label>
+        <label class="row chk"><input id="show-rbcs" type="checkbox" checked> show RBC tracer glyphs</label>
+        <label class="row chk"><input id="phi-weight" type="checkbox" checked> V4: keep glyphs out of the cell-free layer</label>
+        <label class="row chk"><input id="expand-y" type="checkbox" checked> Stretch thin channels vertically</label>
       </section>
 
       <section class="card">
         <h2>Exact CFD run</h2>
-        <div class="muted small">distance to nearest run: <b id="nearest-dist">–</b></div>
+        <div class="muted small">distance to nearest run (normalised units, 0 = exact): <b id="nearest-dist">–</b></div>
         <select id="exact-run-select"></select>
         <button id="snap-btn" class="btn">Snap to nearest exact CFD run</button>
         <div id="exact-badge" class="badge">interpolated</div>
@@ -79,17 +119,22 @@
 
     <!-- CENTER: canvas + colorbar -->
     <section class="panel center">
+      <div class="view-title" id="view-title"></div>
       <div class="canvas-wrap">
-        <canvas id="main-canvas" width="920" height="560"></canvas>
-        <canvas id="colorbar" width="26" height="560"></canvas>
-        <div id="probe-label" class="probe-label"></div>
+        <div class="canvas-box"><canvas id="main-canvas" width="920" height="560" role="img" aria-label="Flow field in the selected channel"></canvas>
+          <div id="probe-label" class="probe-label"></div></div>
+        <div class="cbar-box">
+          <div id="cbar-title" class="cbar-title"></div>
+          <div class="cbar-row"><canvas id="colorbar" width="20" height="300"></canvas><div id="cbar-ticks" class="cbar-ticks"></div></div>
+        </div>
       </div>
+      <div id="view-note" class="muted small"></div>
       <div class="charts">
         <div class="chart-card">
-          <h3>u*(y) at x*</h3><canvas id="chart-u" width="440" height="150"></canvas>
+          <h3>Velocity profile u*(y) across the channel at the dashed line</h3><canvas id="chart-u" width="440" height="200"></canvas>
         </div>
         <div class="chart-card">
-          <h3>φ(y) at x*</h3><canvas id="chart-phi" width="440" height="150"></canvas>
+          <h3>RBC fraction profile φ(y) at the dashed line</h3><canvas id="chart-phi" width="440" height="200"></canvas>
         </div>
       </div>
     </section>
@@ -97,7 +142,7 @@
     <!-- RIGHT: QoI + python snippet -->
     <aside class="panel right">
       <section class="card">
-        <h2>QoI metrics</h2>
+        <h2>Metrics of the nearest CFD run</h2>
         <div id="qoi-cards" class="qoi-grid"></div>
       </section>
       <section class="card">
@@ -109,11 +154,11 @@
   </main>
 
   <footer class="foot muted small">
-    hemoflow 0.2.0 · data: 1,139 trimmed 2D CFD runs (star units, h1*=1, U*=1) · fields quantized uint8, masks packed ·
+    hemoflow 0.3.0 · data: 2D CFD runs (star units: h1*=1, U*=1), fields quantised to 8 bit ·
     served from <code>site/data/*.bin.gz</code>
   </footer>
 
-  <script type="module" src="js/app.js?v=3"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 </body>
 
 </html>
