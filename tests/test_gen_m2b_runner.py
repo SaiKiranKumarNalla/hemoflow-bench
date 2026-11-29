@@ -565,7 +565,7 @@ def test_m2b_lift_design_20_anchors_matches_committed_jsonl(tmp_path: Path) -> N
         assert l["tier"] == "m2b-b"
         assert l["lift_model"] == "LegendreMagnaudet"
 
-    jsonl_path = Path(__file__).resolve().parents[1] / "campaign" / "m2b_lift_design.jsonl"
+    jsonl_path = Path(__file__).resolve().parents[1] / "recipes" / "designs" / "m2b_lift_design.jsonl"
     assert jsonl_path.is_file(), "campaign/m2b_lift_design.jsonl not generated yet"
     rows = [json.loads(ln) for ln in jsonl_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
     assert rows == lift

@@ -446,7 +446,7 @@ def test_m2b_design_20_anchors_and_all_cases_generate(tmp_path: Path) -> None:
 
 
 def test_committed_m2b_design_jsonl_matches_generator() -> None:
-    jsonl_path = Path(__file__).resolve().parents[1] / "campaign" / "m2b_design.jsonl"
+    jsonl_path = Path(__file__).resolve().parents[1] / "recipes" / "designs" / "m2b_design.jsonl"
     assert jsonl_path.is_file(), "campaign/m2b_design.jsonl has not been generated yet"
     rows = [json.loads(line) for line in jsonl_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     assert rows == generate_m2b_design(level=1)

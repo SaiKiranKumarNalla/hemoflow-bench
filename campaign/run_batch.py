@@ -73,7 +73,20 @@ from hemoflow.backends.openfoam.runner import (  # noqa: F401  (moved; re-export
     read_sample_xy,
     _default_case_runner,
 )
-from rbc.postprocess import reattachment_length, trapezoid_weights, window_fraction
+from hemoflow.campaign.manifest import (  # noqa: E402  (shared, backend-agnostic helpers)
+    REPRODUCIBILITY_REL_TOL,
+    append_manifest_row,
+    compute_sha256,
+    dedupe_manifest_rows,
+    gcs_download_if_exists,
+    gcs_upload_file,
+    load_design_jsonl,
+    load_manifest,
+    scalar_reproducibility_diffs,
+    write_manifest,
+)
+from hemoflow.post.cfl import DEFAULT_CFL_THRESHOLD_FRAC, compute_cfl_thickness_star  # noqa: E402,F401
+from hemoflow.post.shear import reattachment_length, trapezoid_weights, window_fraction  # noqa: E402
 
 DEFAULT_BUCKET = "gs://<corpus-bucket>"
 DEFAULT_PREFIX = "corpus/v1"
@@ -81,9 +94,8 @@ DEFAULT_TIER = "m1"
 DEFAULT_MANIFEST_NAME = "manifest.jsonl"
 
 # Code files whose contents define the corpus provenance hash (T7 Part 1).
-CODE_VERSION_PATTERNS: tuple[str, ...] = ("cfd/gen/*.py", "cfd/gen/run_case.sh", "campaign/*.py")
+CODE_VERSION_PATTERNS: tuple[str, ...] = ("cfd/gen/*.py", "cfd/gen/run_case.sh", "campaign/*.py", "hemoflow/campaign/*.py")
 # Relative change above which a re-run scalar is reported as non-reproducible (T7 Part 1).
-REPRODUCIBILITY_REL_TOL = 1e-6
 
 
 # M2b transient-to-steady convergence criteria (plan/DECISIONS.md, 2026-11-24):
@@ -91,7 +103,6 @@ REPRODUCIBILITY_REL_TOL = 1e-6
 # < 1e-4 over the last 10 % of simulated time; otherwise status: failed, reason: not_steady.
 M2B_STEADY_MAX_REL_CHANGE = 1e-4
 M2B_STEADY_WINDOW_FRAC = 0.10
-DEFAULT_CFL_THRESHOLD_FRAC = 0.5
 
 # Default star-unit shear window corresponding to 30-60 Pa at the 2023 baseline
 # (h1 = 50 um, U = 0.25 m/s, mu_inf = 3.45 mPa.s => tau_ref = 17.25 Pa).
@@ -825,82 +836,6 @@ def evaluate_m2b_convergence(
     }
 
 
-def compute_cfl_thickness_star(
-    s: np.ndarray,
-    phi: np.ndarray,
-    *,
-    phi_inlet: float,
-    family: str,
-    threshold_frac: float = DEFAULT_CFL_THRESHOLD_FRAC,
-    wall_lo: float | None = None,
-    wall_hi: float | None = None,
-) -> dict[str, float | None]:
-    """Compute dimensionless cell-free layer (CFL) thickness ``delta_CFL*`` from outlet ``phi(s)``.
-
-    Defined as the distance from the solid wall to the first location where ``phi`` reaches
-    ``threshold_frac * phi_inlet`` (default 50 % of inlet hematocrit), linearly interpolated
-    between adjacent sample points:
-    - Planar channels (``G1``, ``G2``): average of lower-wall (``wall_lo``) and upper-wall
-      (``wall_hi``) CFL thicknesses.
-    - Axisymmetric tube (``KG``): outer-wall (``r = wall_hi``) CFL thickness inward toward ``r = 0``.
-    """
-    if phi_inlet <= 0.0:
-        raise ValueError(f"phi_inlet must be > 0, got {phi_inlet}")
-    s_arr = np.asarray(s, dtype=np.float64)
-    p_arr = np.asarray(phi, dtype=np.float64)
-    if s_arr.size < 2 or s_arr.size != p_arr.size:
-        raise ValueError("Outlet profile must have >= 2 matching (s, phi) samples")
-
-    order = np.argsort(s_arr)
-    s_arr = s_arr[order]
-    p_arr = p_arr[order]
-    phi_thresh = float(threshold_frac * phi_inlet)
-    fam = family.upper()
-
-    y_lo = float(wall_lo) if wall_lo is not None else float(s_arr[0])
-    y_hi = float(wall_hi) if wall_hi is not None else float(s_arr[-1])
-
-    def _walk_from_low() -> float:
-        if p_arr[0] >= phi_thresh:
-            return 0.0
-        for idx in range(1, s_arr.size):
-            if p_arr[idx] >= phi_thresh:
-                dp = p_arr[idx] - p_arr[idx - 1]
-                frac = (phi_thresh - p_arr[idx - 1]) / dp if abs(dp) > 1e-15 else 0.0
-                s_cross = s_arr[idx - 1] + frac * (s_arr[idx] - s_arr[idx - 1])
-                return float(max(0.0, s_cross - y_lo))
-        return float(0.5 * (y_hi - y_lo))
-
-    def _walk_from_high() -> float:
-        if p_arr[-1] >= phi_thresh:
-            return 0.0
-        for idx in range(s_arr.size - 2, -1, -1):
-            if p_arr[idx] >= phi_thresh:
-                dp = p_arr[idx] - p_arr[idx + 1]
-                frac = (phi_thresh - p_arr[idx + 1]) / dp if abs(dp) > 1e-15 else 0.0
-                s_cross = s_arr[idx + 1] + frac * (s_arr[idx] - s_arr[idx + 1])
-                return float(max(0.0, y_hi - s_cross))
-        return float(y_hi - y_lo if fam == "KG" else 0.5 * (y_hi - y_lo))
-
-    if fam == "KG":
-        cfl_outer = _walk_from_high()
-        return {
-            "cfl_thickness_star": cfl_outer,
-            "cfl_bot_star": None,
-            "cfl_top_star": cfl_outer,
-            "cfl_threshold_phi": phi_thresh,
-        }
-
-    cfl_bot = _walk_from_low()
-    cfl_top = _walk_from_high()
-    return {
-        "cfl_thickness_star": 0.5 * (cfl_bot + cfl_top),
-        "cfl_bot_star": cfl_bot,
-        "cfl_top_star": cfl_top,
-        "cfl_threshold_phi": phi_thresh,
-    }
-
-
 def extract_m2b_case(
     case_dir: Path,
     design_record: Mapping[str, Any],
@@ -1529,15 +1464,6 @@ def extract_case(
     }
 
 
-def compute_sha256(path: Path) -> str:
-    """Compute hex SHA-256 checksum of a file."""
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 16), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 # ---------------------------------------------------------------------------
 # Provenance (code_version) and complete-case archiving
 # ---------------------------------------------------------------------------
@@ -1620,98 +1546,6 @@ def archive_case(case_dir: Path, out_tar: Path) -> Path:
 # ---------------------------------------------------------------------------
 # GCS sync/upload + manifest helpers
 # ---------------------------------------------------------------------------
-
-def load_manifest(manifest_path: Path) -> list[dict[str, Any]]:
-    """Load JSONL manifest entries from disk (returns empty list if missing)."""
-    if not manifest_path.is_file():
-        return []
-    rows: list[dict[str, Any]] = []
-    with manifest_path.open("r", encoding="utf-8") as fh:
-        for line in fh:
-            s = line.strip()
-            if s:
-                rows.append(json.loads(s))
-    return rows
-
-
-def append_manifest_row(manifest_path: Path, row: Mapping[str, Any]) -> None:
-    """Append one JSON object line to ``manifest.jsonl``."""
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    with manifest_path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(row, sort_keys=False) + "\n")
-
-
-def dedupe_manifest_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Collapse append-only manifest rows to one row per ``run_id``, keeping the latest.
-
-    The manifest is append-only (retries add a row), so a ``failed`` row can be followed by an
-    ``ok`` row for the same ``run_id``. The last occurrence in file order wins (T7 v2.3).
-    """
-    latest: dict[str, dict[str, Any]] = {}
-    for row in rows:
-        latest[str(row.get("run_id"))] = row
-    return list(latest.values())
-
-
-def write_manifest(manifest_path: Path, rows: list[dict[str, Any]]) -> None:
-    """Rewrite ``manifest_path`` with exactly ``rows`` (used by ``--dedupe-manifest``)."""
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = manifest_path.with_suffix(manifest_path.suffix + ".tmp")
-    with tmp.open("w", encoding="utf-8") as fh:
-        for row in rows:
-            fh.write(json.dumps(row, sort_keys=False) + "\n")
-    tmp.replace(manifest_path)
-
-
-def scalar_reproducibility_diffs(
-    previous: Mapping[str, Any] | None,
-    current: Mapping[str, Any] | None,
-    rel_tol: float = REPRODUCIBILITY_REL_TOL,
-) -> dict[str, dict[str, float]]:
-    """Report scalars whose re-run value changed by more than ``rel_tol`` relative.
-
-    Returns ``{scalar_name: {"previous": .., "current": .., "rel_change": ..}}`` for scalars that
-    moved (runs must be reproducible), ignoring scalars that are ``None`` on either side.
-    """
-    diffs: dict[str, dict[str, float]] = {}
-    if not previous or not current:
-        return diffs
-    for key, cur in current.items():
-        prev = previous.get(key)
-        if cur is None or prev is None:
-            continue
-        cur_f, prev_f = float(cur), float(prev)
-        scale = max(abs(prev_f), abs(cur_f), 1e-30)
-        rel = abs(cur_f - prev_f) / scale
-        if rel > rel_tol:
-            diffs[key] = {"previous": prev_f, "current": cur_f, "rel_change": rel}
-    return diffs
-
-
-
-def gcs_download_if_exists(gcs_uri: str, local_path: Path) -> bool:
-    """Download ``gcs_uri`` to ``local_path`` if it exists in the bucket."""
-    local_path.parent.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run(
-        ["gcloud", "storage", "cp", gcs_uri, str(local_path)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return proc.returncode == 0
-
-
-def gcs_upload_file(local_path: Path, gcs_uri: str) -> None:
-    """Upload a local file to GCS via ``gcloud storage cp``."""
-    proc = subprocess.run(
-        ["gcloud", "storage", "cp", str(local_path), gcs_uri],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"gcloud storage cp failed for {gcs_uri}: {proc.stderr.strip()}")
-
 
 # ---------------------------------------------------------------------------
 # Single-case worker and parallel batch coordinator
@@ -1916,20 +1750,6 @@ def _execute_one_case(
             "npz_path": None,
             "case_dir": str(case_dir),
         }
-
-
-def load_design_jsonl(design_path: Path, ids: set[str] | None = None) -> list[dict[str, Any]]:
-    """Read design records from a JSONL file, optionally filtering by ``run_id``."""
-    records: list[dict[str, Any]] = []
-    with design_path.open("r", encoding="utf-8") as fh:
-        for line in fh:
-            s = line.strip()
-            if not s:
-                continue
-            rec = json.loads(s)
-            if ids is None or str(rec["run_id"]) in ids:
-                records.append(rec)
-    return records
 
 
 def run_batch(
