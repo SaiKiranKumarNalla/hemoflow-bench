@@ -23,7 +23,7 @@ from cfd.gen.geometry import build_geometry
 
 
 def _paired_design_path() -> Path:
-    return Path(__file__).resolve().parent.parent / "campaign" / "paired_design.jsonl"
+    return Path(__file__).resolve().parent.parent / "recipes" / "designs" / "paired_design.jsonl"
 
 
 def test_gci_paired_design_72_runs_and_valid_l1_l2_l3_meshes() -> None:

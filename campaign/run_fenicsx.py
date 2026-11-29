@@ -24,6 +24,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from hemoflow.campaign.manifest import (
+    append_manifest_row,
+    dedupe_manifest_rows,
+    gcs_download_if_exists,
+    gcs_upload_file,
+    load_design_jsonl,
+    load_manifest,
+)
+
 DEFAULT_BUCKET = "gs://<corpus-bucket>"
 DEFAULT_PREFIX = "corpus/v1"
 DEFAULT_TIER = "v3"
@@ -47,72 +56,6 @@ def fenicsx_code_version(root: Path | str | None = None) -> str:
         digest.update(path.read_bytes())
         digest.update(b"\0")
     return digest.hexdigest()
-
-
-def load_design_jsonl(design_path: Path, ids: set[str] | None = None) -> list[dict[str, Any]]:
-    """Read design records from a JSONL file, optionally filtering by ``run_id``."""
-    records: list[dict[str, Any]] = []
-    with Path(design_path).open("r", encoding="utf-8") as fh:
-        for line in fh:
-            s = line.strip()
-            if not s:
-                continue
-            rec = json.loads(s)
-            if ids is None or str(rec["run_id"]) in ids:
-                records.append(rec)
-    return records
-
-
-def load_manifest(manifest_path: Path) -> list[dict[str, Any]]:
-    """Load JSONL manifest rows from disk (empty list if missing)."""
-    if not manifest_path.is_file():
-        return []
-    rows: list[dict[str, Any]] = []
-    with manifest_path.open("r", encoding="utf-8") as fh:
-        for line in fh:
-            s = line.strip()
-            if s:
-                rows.append(json.loads(s))
-    return rows
-
-
-def append_manifest_row(manifest_path: Path, row: Mapping[str, Any]) -> None:
-    """Append one JSON object line to ``manifest_fenicsx.jsonl``."""
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    with manifest_path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(row, sort_keys=False) + "\n")
-
-
-def dedupe_manifest_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Keep the latest row per ``run_id`` (append-only manifest)."""
-    latest: dict[str, dict[str, Any]] = {}
-    for row in rows:
-        latest[str(row.get("run_id"))] = row
-    return list(latest.values())
-
-
-def gcs_download_if_exists(gcs_uri: str, local_path: Path) -> bool:
-    """Download ``gcs_uri`` to ``local_path`` if it exists in the bucket."""
-    local_path.parent.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run(
-        ["gcloud", "storage", "cp", gcs_uri, str(local_path)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return proc.returncode == 0
-
-
-def gcs_upload_file(local_path: Path, gcs_uri: str) -> None:
-    """Upload a local file to GCS via ``gcloud storage cp``."""
-    proc = subprocess.run(
-        ["gcloud", "storage", "cp", str(local_path), gcs_uri],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"gcloud storage cp failed for {gcs_uri}: {proc.stderr.strip()}")
 
 
 def _has_local_dolfinx() -> bool:
