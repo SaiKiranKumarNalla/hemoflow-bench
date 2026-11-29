@@ -68,7 +68,11 @@ def main() -> None:
         a.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / "stats_corpus.png", dpi=150)
+    plt.close(fig)
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts" / "figures"))
+    import fig_stats_corpus  # the documentation-style version of the figure (scripts/figures/)
+    fig_stats_corpus.main()
 
     stats = {
         "runs_total": len(rows), "runs_ok": ok, "families": len(fams), "designs": len(des),
