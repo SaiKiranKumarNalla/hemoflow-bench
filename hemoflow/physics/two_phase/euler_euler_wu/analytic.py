@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from hemoflow.closures.constants import K_C, K_MU, PHI_MAX
+from hemoflow.physics.closures.constants import K_C, K_MU, PHI_MAX
 
 __all__ = ["poiseuille", "brinkman_inlet", "developed_phillips_profile", "mixture_viscosity_hat"]
 
@@ -29,7 +29,7 @@ def brinkman_inlet(y, y_half: float = 0.5, depth_hat: float = 0.0):
 
 def mixture_viscosity_hat(phi):
     """Newtonian high-shear mixture viscosity / mu_p (Wu Eq. 8 with Eq. 9b)."""
-    from hemoflow.closures.viscosity import wu_high_shear
+    from hemoflow.physics.closures.viscosity import wu_high_shear
     return wu_high_shear(phi)
 
 

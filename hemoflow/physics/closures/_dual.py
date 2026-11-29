@@ -1,4 +1,4 @@
-"""Dual-mode math helpers: every closure in :mod:`hemoflow.closures` is written once with
+"""Dual-mode math helpers: every closure in :mod:`hemoflow.physics.closures` is written once with
 these operators and therefore evaluates identically on NumPy arrays (host inspection /
 unit tests) and on UFL expressions (FEniCSx assembly).
 

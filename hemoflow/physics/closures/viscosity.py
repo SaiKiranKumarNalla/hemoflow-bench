@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from hemoflow.registry import register_viscosity
+from hemoflow.core.registry import register_viscosity
 from . import _dual as D
 from .constants import (
     CARREAU_A, LAMBDA_BLOOD, MU_PLASMA, MU_PLASMA_CP,

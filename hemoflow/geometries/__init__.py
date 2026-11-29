@@ -1,11 +1,11 @@
 """hemoflow geometries: exact 2D families G1-G13 + KG (builders) + graded mesher + metadata.
 
-Importing this package registers every family in :mod:`hemoflow.registry` under
+Importing this package registers every family in :mod:`hemoflow.core.registry` under
 ``@register_geometry`` with its topology/parameter metadata (see :mod:`.families`).
 """
 from __future__ import annotations
 
-from hemoflow.registry import register_geometry
+from hemoflow.core.registry import register_geometry
 from . import builders, mesher, families  # noqa: F401
 from .builders import (  # noqa: F401
     MeshSpec, Block2D, PatchSpec, SampleLine, Point2D,

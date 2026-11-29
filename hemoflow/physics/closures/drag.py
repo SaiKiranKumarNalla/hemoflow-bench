@@ -4,7 +4,7 @@
 """
 from __future__ import annotations
 
-from hemoflow.registry import register_drag
+from hemoflow.core.registry import register_drag
 from . import _dual as D
 from .constants import PHI_RES
 

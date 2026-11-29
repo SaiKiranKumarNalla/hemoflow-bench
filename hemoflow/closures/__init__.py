@@ -1,10 +1,12 @@
-"""hemoflow closures: dual-mode (NumPy + UFL) viscosity, drag, lift, migration plugins.
+"""Deprecated: closures moved to :mod:`hemoflow.physics.closures`."""
+import sys
+import warnings
 
-Importing this package registers all built-in plugins in :mod:`hemoflow.registry`.
-"""
-from . import constants, viscosity, drag, lift, migration  # noqa: F401  (registers plugins)
-from .constants import *  # noqa: F401,F403
-from .viscosity import *  # noqa: F401,F403
-from .drag import *  # noqa: F401,F403
-from .lift import *  # noqa: F401,F403
-from .migration import *  # noqa: F401,F403
+from hemoflow.physics import closures as _new
+from hemoflow.physics.closures import *  # noqa: F401,F403
+
+warnings.warn("hemoflow.closures is deprecated; use hemoflow.physics.closures", DeprecationWarning, stacklevel=2)
+
+for _name in ("constants", "viscosity", "drag", "lift", "wall_lift", "migration", "depth_drag", "_dual"):
+    sys.modules[f"{__name__}.{_name}"] = getattr(_new, _name) if hasattr(_new, _name) else __import__(
+        f"hemoflow.physics.closures.{_name}", fromlist=["_"])
