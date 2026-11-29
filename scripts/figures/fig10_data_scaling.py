@@ -1,14 +1,17 @@
 """fig10: wall time per run vs mesh cells of the legacy 2D OpenFOAM runs (G2-G7).  No 3D timing exists."""
+import os
 import json
 
 from style import *
 
-LEG = Path("/Users/nallasaikirankumar/Projects/rbc-shear-surrogate/data/corpus_v1_legacy/manifest.jsonl")
+LEG = Path(os.environ.get("HEMOFLOW_PRIVATE_ROOT", "/nonexistent")) / "data/corpus_v1_legacy/manifest.jsonl"
 FAMS = [f"G{i}" for i in range(2, 8)]
 COL = [OI["vermillion"], OI["purple"], OI["sky"], "#B8860B", "#222222", "#8c8c8c"]
 
 
 def main():
+    if not LEG.exists():
+        print("skip: set HEMOFLOW_PRIVATE_ROOT to the private data repo to rebuild this figure"); return
     latest = {}
     for line in LEG.read_text().splitlines():
         r = json.loads(line)

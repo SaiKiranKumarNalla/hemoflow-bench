@@ -77,7 +77,7 @@ coverage scatter: `figures/fig05_parameter_coverage.png`.
 
 Loaders must **de-duplicate the append-only manifest by `run_id`, taking the LAST row** (re-runs append rows;
 `status: ok` wins). Figures from this corpus: `figures/fig02_velocity_fields.png`,
-`figures/fig03_shear_fields.png`, `figures/fig04_profiles.png`, `figures/fig08_window_fraction.png`,
+`figures/fig03_shear_fields.png`, `figures/fig08_window_fraction.png`,
 `animations/anim01_particles_<family>.gif`, `animations/anim02_re_sweep_G2.gif`,
 `animations/anim03_carreau_vs_newtonian.gif`.
 

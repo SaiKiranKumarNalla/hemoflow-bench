@@ -1,7 +1,8 @@
+import os
 """fig06: Roache grid-convergence index (3 mesh levels, r = 1.5) from the legacy GCI study (legacy 2D G2-G6)."""
 from style import *
 
-SRC = Path("/Users/nallasaikirankumar/Projects/rbc-shear-surrogate/cfd/openfoam/gci_summary.md")
+SRC = Path(os.environ.get("HEMOFLOW_PRIVATE_ROOT", "/nonexistent")) / "cfd/openfoam/gci_summary.md"
 FALLBACK = ROOT / "cfd" / "openfoam" / "gci_summary.md"
 METRICS = [("Δp*", 2.0, "pressure drop Δp*"), ("x_r/h₁", 2.0, "reattachment length x_r / h₁"),
            ("f_window", 5.0, "window fraction f_window")]
@@ -19,6 +20,8 @@ def load():
 
 
 def main():
+    if not (FALLBACK.exists() or SRC.exists()):
+        print("skip: gci_summary.md not found (set HEMOFLOW_PRIVATE_ROOT)"); return
     rows = load()
     cases = list(dict.fromkeys(r["case"] for r in rows))
     fig, axes = plt.subplots(1, 3, figsize=(11, 4.6), sharey=True, layout="constrained")

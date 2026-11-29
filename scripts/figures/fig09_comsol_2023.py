@@ -1,3 +1,4 @@
+import os
 """fig09: the owner's 2023 COMSOL results (Nalla & Gereige 2023), re-tiled on a clean grid.
 
 The scientific images are NOT altered: they are only cropped of surrounding white margins and placed
@@ -10,7 +11,7 @@ from PIL import Image, ImageChops
 
 from style import *
 
-DECK = Path("/Users/nallasaikirankumar/Projects/rbc-shear-surrogate/knowledge/papers/pdf/nalla-gereige-2023-slides.pptx")
+DECK = Path(os.environ.get("HEMOFLOW_PRIVATE_ROOT", "/nonexistent")) / "knowledge/papers/pdf/nalla-gereige-2023-slides.pptx"
 PANELS = [("image22.png", "a  Sudden expansion: velocity field"), ("image24.png", "b  U-bend: shear stress (Pa)"),
           ("image18.png", "c  Maximum shear stress"), ("image25.png", "d  Exposure time"), ("image33.png", "e  Encapsulation index")]
 
