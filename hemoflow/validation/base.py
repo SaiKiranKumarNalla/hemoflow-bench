@@ -5,7 +5,7 @@ values **with their source**, a metric function, a tolerance, and ``run(backend)
 pass/fail :class:`BenchmarkRecord`). Reference numbers are taken ONLY from ``docs/``,
 existing ``tests/`` and existing repo files cited in ``Reference.source`` — never invented.
 
-Benchmarks are registered in :mod:`hemoflow.registry` under the ``"benchmark"`` kind
+Benchmarks are registered in :mod:`hemoflow.core.registry` under the ``"benchmark"`` kind
 (the kind is added at runtime by :func:`ensure_benchmark_kind`; ``hemoflow/registry.py``
 itself is frozen by the workplan).
 
@@ -23,7 +23,7 @@ from typing import Any, Callable
 import numpy as np
 
 from hemoflow import registry as _registry
-from hemoflow.solver.result import FlowResult
+from hemoflow.core.result import FlowResult
 
 __all__ = [
     "Reference",
@@ -254,7 +254,7 @@ class AnalyticBackend:
         return geometry.upper() == "G1" and model in self.supported_models
 
     def run(self, case: Case) -> FlowResult:
-        from hemoflow.solver.analytic import poiseuille
+        from hemoflow.physics.two_phase.euler_euler_wu.analytic import poiseuille
 
         L = float(case.geometry_params.get("L_ratio", 20.0))
         gx = np.linspace(0.0, L, self.nx)

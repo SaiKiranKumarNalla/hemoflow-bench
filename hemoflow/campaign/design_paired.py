@@ -1,7 +1,7 @@
 """Paired 4-variant design (V1 ``N``, V2 ``GN``, V3 ``EE-DL``, V4 ``EE-full``) for the 2D corpus.
 
 Implements ``plan/CORPUS_PLAN.md`` §6 + amendments v2.1/v2.2/v2.3,
-``plan/tasks/T7_mistral_archive_m2b.md``, and the team 2026-11-24 nominal wall-shear redesign (T10):
+the design notes (docs/decisions.md), and the 2026-11-24 nominal wall-shear redesign (T10):
 
 * Joint scrambled-Sobol design per family over ``(geometry ratios, h, tau_w, phi, mu_carrier)`` in
   **device space**: ``h in [80, 150] um`` (continuum limit ``d_RBC/h <= 0.1``, v2.1), nominal wall

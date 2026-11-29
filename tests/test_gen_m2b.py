@@ -405,7 +405,7 @@ def test_m2b_design_20_anchors_and_all_cases_generate(tmp_path: Path) -> None:
     assert len(records) == 20
     assert len({r["run_id"] for r in records}) == 20
 
-    # Verify exact anchor composition from plan/tasks/T4_gemini_m2b.md
+    # Verify exact anchor composition from the design notes (docs/decisions.md)
     kg = [r for r in records if r["family"] == "KG"]
     g1 = [r for r in records if r["family"] == "G1"]
     g2_zhao = [r for r in records if r["anchor_group"] == "G2_Zhao2008_range"]

@@ -2,13 +2,13 @@
 
 Ported from the legacy top-level ``pinn/problem.py`` (the top-level module is now a shim
 re-exporting this one). The only changes are the geometry import
-(:mod:`hemoflow.geometries.builders` instead of the legacy ``cfd.gen.geometry``) and the
+(:mod:`hemoflow.geometry.microfluidic.builders` instead of the legacy ``cfd.gen.geometry``) and the
 repo-root path (this file lives one level deeper).
 
 The CFD runs in ``data/corpus_v1_legacy/`` are used **only as reference solutions** for
 evaluation; nothing here reads a CFD velocity or pressure into a training target. What the
 network needs is the geometry, the boundary conditions and the PDE, all rebuilt from
-``params["geometry"]`` via :func:`hemoflow.geometries.builders.build_geometry`.
+``params["geometry"]`` via :func:`hemoflow.geometry.microfluidic.builders.build_geometry`.
 
 Star units (``data/corpus_v1_legacy/README.md``): length ``h1 = 1``, velocity ``U_mean = 1``,
 viscosity ``mu_inf = 1``, pressure ``p* = p h1 / (mu_inf U) = Re * p_OF``.
@@ -43,7 +43,7 @@ from pathlib import Path
 
 import numpy as np
 
-from hemoflow.geometries.builders import MeshSpec, build_geometry
+from hemoflow.geometry.microfluidic.builders import MeshSpec, build_geometry
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CORPUS_ROOT = REPO_ROOT / "data" / "corpus_v1_legacy"

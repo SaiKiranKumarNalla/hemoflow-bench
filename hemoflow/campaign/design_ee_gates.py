@@ -1,6 +1,6 @@
 """OpenFOAM Euler–Euler gate cases (T7 Part 2, AMENDMENT v2.2): KG anchors, Sezer/Zhao expansion.
 
-Scope (``plan/tasks/T7_mistral_archive_m2b.md`` §2 step 4 + 4b, CORPUS_PLAN §6.1–6.2): OpenFOAM
+Scope (the design notes (docs/decisions.md) §2 step 4 + 4b, CORPUS_PLAN §6.1–6.2): OpenFOAM
 Euler–Euler with **stock closures** is used for
 
 1. **KG gate** — Karino & Goldsmith tubular expansion (Wu 2015 §3.1, axisymmetric wedge,

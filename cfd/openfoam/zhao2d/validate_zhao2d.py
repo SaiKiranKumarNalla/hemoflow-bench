@@ -1,7 +1,7 @@
 """Validate zhao2d reattachment length x_r/h1 (star units) vs the Zhao/Wu target.
 
 Uses rbc/postprocess.py::reattachment_length (last negative near-wall ux -> zero crossing,
-linear interpolation), exactly as prescribed by plan/tasks/T0_mistral_validation.md.
+linear interpolation), as in the validation protocol (docs/validation.md).
 
 Target: the 224-230 um reattachment pair from the 2023 deck (slide 7, "230 um - Literature",
 ref [8] = Wu et al. 2015 IJES 95:49) at inlet h1 = 75 um  =>  x_r/h1 = 224/75 = 2.987 .. 230/75 = 3.067.

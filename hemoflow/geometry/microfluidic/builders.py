@@ -1411,7 +1411,7 @@ def build_kg(params: Mapping[str, Any], level: int = 1) -> MeshSpec:
 
 
 # ---------------------------------------------------------------------------
-# T36: families G8-G13 (plan/tasks/T36_mistral_g8_g13_corpus.md)
+# T36: families G8-G13 (the design notes (docs/decisions.md))
 #
 # Shared construction: a "strip mesh" is a sequence of vertical stations; every
 # station carries a list of y-levels (bottom -> top) and consecutive stations are

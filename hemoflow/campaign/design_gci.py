@@ -1,6 +1,6 @@
 """Generate the 10-case × 3-level (= 30 runs) GCI design for families G2–G6.
 
-Per ``plan/CORPUS_PLAN.md`` §3 and ``plan/tasks/T2_gemini_batch_tooling.md``:
+Per ``plan/CORPUS_PLAN.md`` §3 and the design notes (docs/decisions.md):
 - 2 extreme corners per family G2–G6 (10 cases total):
   1. ``inertial``: max Re (= 25.0) with the most severe geometry in the family (Newtonian).
   2. ``shearthin``: strongest shear-thinning — max beta (= 30.0), min n (= 0.25), a = 2.0,

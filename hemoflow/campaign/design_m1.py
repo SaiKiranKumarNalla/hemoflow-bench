@@ -4,7 +4,7 @@ Generates 64 nondimensional parameter points per family (384 runs total), with
 10% Newtonian runs (6 per family, 36 total) and 90% BirdCarreau runs, written to
 ``recipes/designs/m1_design.jsonl``.
 
-Sampling rules (plan/tasks/T1_gemini_generator.md & plan/CORPUS_PLAN.md §1–§2):
+Sampling rules (the design notes (docs/decisions.md) & plan/CORPUS_PLAN.md §1–§2):
 - Re in [0.5, 25.0]: log-uniform
 - beta = mu0 / muInf in [5.0, 30.0]: log-uniform  # TODO: source (patient range)
 - Cu = lambda * U / h1 in [1.0, 1.0e5]: log-uniform  # TODO: source / confirm bounds

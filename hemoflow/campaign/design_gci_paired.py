@@ -1,6 +1,6 @@
 """Generate the 72-run paired-design GCI study (families G2-G7 x 2 extremes x V1/V2 x levels 1,2,3).
 
-Per ``plan/tasks/T10_gemini_single_phase_corpus.md`` Part 3 (steps 6-8):
+Per the design notes (docs/decisions.md) Part 3 (steps 6-8):
 - From the redesigned ``recipes/designs/paired_design.jsonl`` (Re <= 60, tau_w in [2, 150] Pa),
   select per family G2-G7 two designs:
   (a) ``max_Re``: maximum Reynolds number (tie-break: higher phi, stronger shear-thinning).

@@ -11,7 +11,7 @@ scaling, p(x=9) 7.9602 vs 8.0).
 """
 from __future__ import annotations
 
-from hemoflow.solver.analytic import poiseuille
+from hemoflow.physics.two_phase.euler_euler_wu.analytic import poiseuille
 
 from .base import Benchmark, Case, Reference, channel_outlet_metrics, register_benchmark
 

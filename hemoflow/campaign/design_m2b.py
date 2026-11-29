@@ -1,6 +1,6 @@
 """Generate the 20-anchor M2b Euler–Euler (``multiphaseEulerFoam``) design matrix.
 
-Anchor allocation (``plan/tasks/T4_gemini_m2b.md`` & ``plan/CORPUS_PLAN.md`` §3, step 6):
+Anchor allocation (the design notes (docs/decisions.md) & ``plan/CORPUS_PLAN.md`` §3, step 6):
 1. **KG (Wu 2015 §3.1 / Karino & Goldsmith 1977)** — 2 anchors:
    - Axisymmetric tubular sudden expansion (``E = 252 / 75.5 = 3.337748``, ``d1 = 151 um``,
      ``L_in = 1000/151``, ``L_out = 5000/151``, ``d_p* = 8/151 = 0.052980``),
