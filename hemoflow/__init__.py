@@ -26,7 +26,7 @@ from .registry import (  # noqa: F401
     geometry_metadata, PluginNotFoundError,
 )
 from . import closures  # noqa: F401  (registers built-in closure plugins)
-from . import geometries  # noqa: F401  (registers built-in geometry plugins)
+from . import geometry, mesh  # noqa: F401  (registers built-in geometry plugins)
 from . import solver  # noqa: F401
 from .solver import EulerEulerConfig, BoundaryConfig, SolverConfig, FlowResult  # noqa: F401
 from .solver.stationary import cfl_comsol, comsol_scaled_error  # noqa: F401
@@ -38,5 +38,5 @@ __all__ = [
     "geometry_metadata", "PluginNotFoundError",
     "EulerEulerConfig", "BoundaryConfig", "SolverConfig", "FlowResult",
     "cfl_comsol", "comsol_scaled_error",
-    "registry", "closures", "geometries", "solver",
+    "registry", "closures", "geometry", "mesh", "solver",
 ]
