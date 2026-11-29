@@ -1,4 +1,4 @@
-# 8 · Literature and references
+# Literature and references
 
 Literature review and the reference list.
 
@@ -33,7 +33,7 @@ Literature review and the reference list.
 | [Multi-scale RBC trauma in high-shear flows, 2024](https://arxiv.org/pdf/2411.13002) | Couples continuum CFD with cell-level damage | Template for L3 calibration |
 | [HemoCell](https://arxiv.org/pdf/2305.02752) | Open-source cell-resolved blood flow (LBM + immersed boundary) | L3 tool; no pore model |
 | [Multi-fidelity FNO with transfer learning](https://arxiv.org/pdf/2304.06972), [multi-fidelity neural operators](https://arxiv.org/html/2608.04708v1), [multi-fidelity scaling laws](https://arxiv.org/pdf/2511.01830) | Pretrain on low fidelity, fine-tune on high fidelity | S2 method |
-| [Blood rheology review 2026](https://arxiv.org/pdf/2609.20855), [rheology in the aorta](https://pmc.ncbi.nlm.nih.gov/articles/PMC10669506/), [RBC aggregation and viscosity](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0199911) | Rheology model choice | 04-blood-models |
+| [Blood rheology review 2026](https://arxiv.org/pdf/2609.20855), [rheology in the aorta](https://pmc.ncbi.nlm.nih.gov/articles/PMC10669506/), [RBC aggregation and viscosity](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0199911) | Rheology model choice | [blood-rheology](models/blood-rheology.md) |
 
 ### Gaps (Stage A)
 1. **Geometry/flow optimisation for RBC shear encapsulation** — done for other cells under compression (Gupta 2026),
@@ -43,7 +43,7 @@ Literature review and the reference list.
 4. **No physics surrogate** for encapsulation (ML so far only reads out images).
 5. Out of scope: mechanistic pore kinetics linked to continuum models; full 3D device effects beyond a small L2 set.
 
-`TODO (agent): before claiming novelty, search Google Scholar for papers citing Piergiovanni 2020 and Rahman 2021.`
+`TODO: before claiming novelty, search Google Scholar for papers citing Piergiovanni 2020 and Rahman 2021.`
 
 ---
 
@@ -57,7 +57,7 @@ read verbatim up to §2.3 (model, closures, mesh), its results only via a summar
 |---|---|---|
 | Citation | Wu W-T, Yang F, Antaki JF, Aubry N, Massoudi M. *Int J Eng Sci* 95:49–59. doi:10.1016/j.ijengsci.2015.06.004 (PMC4521229) | Sezer C, Kaya K, Tabatabaei Malazi M, Dalkılıç AS. *Micromachines* 17(3):316 (2026). doi:10.3390/mi17030316 (PMC13029181) |
 | Solver | **custom** two-fluid solver "developed using the solvers and libraries of OpenFOAM"; base solver and version not stated | ANSYS Fluent 2023R2, steady, coupled p–U, PRESTO, 1st-order upwind α, 2nd-order momentum |
-| Drag | Stokes drag (with hindrance, see [§2-theory](2-theory.md)) | Gidaspow: Wen–Yu (α_R < 0.2), Ergun (α_R ≥ 0.2) |
+| Drag | Stokes drag (with hindrance, see [models](models/README.md)) | Gidaspow: Wen–Yu (α_R < 0.2), Ergun (α_R ≥ 0.2) |
 | Lift | Saffman shear lift | Saffman–Mei |
 | RBC phase | Yeleswarapu shear-thinning viscoelastic; a = 8 µm | mixture Carreau–Yasuda (Jung et al.), λ = 0.110 s, m(α), n(α) polynomials split at γ̇ = 6 s⁻¹; μ_R back-calculated |
 | Properties | μ_f 0.96 cP, ρ_f 1027, ρ_rbc 1093 kg/m³ | ρ_p 1027, ρ_R 1093 kg/m³, μ_p 0.96 mPa·s |
@@ -67,7 +67,7 @@ read verbatim up to §2.3 (model, closures, mesh), its results only via a summar
 | Code / data | not available | not available; data on request (`secondary`) |
 
 **Consequences for M2b:** both studies use a Saffman-type lift → M2b-B (`reactingTwoPhaseEulerFoam`
-+ `LegendreMagnaudet`, [§2-theory](2-theory.md) §6) is the physically comparable variant; M2b-A (no lift) is the control.
++ `LegendreMagnaudet`, [models](models/README.md) §6) is the physically comparable variant; M2b-A (no lift) is the control.
 Stock ESI `GidaspowErgunWenYu` drag reproduces Sezer's drag law. The Sezer ΔP*(α_R) correlation is a quantitative
 two-fluid target (verify Eq. numbers and the ΔP* definition in the full PDF before using it).
 
@@ -77,7 +77,7 @@ two-fluid target (verify Eq. numbers and the ΔP* definition in the full PDF bef
 mixture viscosity Eqs. 5–11 (λ = 0.110 s, split at γ̇ = 6 s⁻¹), μ_R back-calculated Eq. 11; 3D quarter domain,
 h₁ = W = 100 µm, h₂ = 200 µm, L₁ 1000 / L₂ 2000 µm; uniform inlet velocity and φ; mesh 0.8/1.6/3.2 M (ΔP 0.65 % /
 0.02 %); CFL = first inflection point from the wall, |y/h| < 0.48 (Eq. 21); validation vs Patrick et al. RBC velocity
-(Fig. 7) and Kim et al. φ (Fig. 8). CFL values are given in figures only (Fig. 13). See [§4-validation](4-validation.md).
+(Fig. 7) and Kim et al. φ (Fig. 8). CFL values are given in figures only (Fig. 13). See [validation](validation.md).
 
 ---
 
@@ -100,7 +100,7 @@ are cited with `secondary`/`recalled` labels where used.
 2. Bernardelli N, Piergiovanni M, Bianchi V, Carlo-Stella C, Costantino L, Casagrande C. *Ann Biomed Eng*
    (2025). doi:10.1007/s10439-025-03678-2 · PMCID PMC12006216 (`verified`, full text read)
 3. Controlled shear on the erythrocyte membrane. PMID 26813612
-   (pubmed.ncbi.nlm.nih.gov/26813612, as listed in [§8-literature](8-literature.md))
+   (pubmed.ncbi.nlm.nih.gov/26813612, as listed in [literature](literature.md))
 4. Rahman MH, Wong CHN, Lee MM, Chan MK, Ho YP. Efficient encapsulation of functional proteins into
    erythrocytes by controlled shear-mediated membrane deformation. *Lab Chip* 21:2121–2128 (2021).
    pubs.rsc.org/en/Content/ArticleLanding/2021/LC/D0LC01077D
@@ -205,7 +205,7 @@ are cited with `secondary`/`recalled` labels where used.
 53. COMSOL 6.3 CFD Module User's Guide: "The Euler–Euler Model Equations" (cfd_ug_fluidflow_multi.09.158),
     "Some Notes on Boundary Conditions" (09.159), "Pseudo Time Stepping for Laminar Flow Models"
     (cfd_ug_fluidflow_single.06.100); Reference Manual: stationary solver (comsol_ref_solver.36.118),
-    stabilization (comsol_ref_modeling.19.090). URLs as recorded in [§2-theory](2-theory.md).
+    stabilization (comsol_ref_modeling.19.090). URLs as recorded in [models](models/README.md).
     All equations in `docs/` are written in our own notation.
 54. OpenFOAM ESI v2306 source (lift/drag models, `multiphaseEulerFoam`, `reactingTwoPhaseEulerFoam`),
-    verified via api.openfoam.com/2306 — see [§2-theory](2-theory.md) §6.
+    verified via api.openfoam.com/2306 — see [models](models/README.md) §6.

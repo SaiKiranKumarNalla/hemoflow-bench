@@ -1,4 +1,4 @@
-# 4 · Validation, constants and assumptions
+# Validation, constants and assumptions
 
 Replicated papers, verified constants, the assumption register and grid convergence.
 
@@ -6,10 +6,10 @@ Replicated papers, verified constants, the assumption register and grid converge
 
 - [Validation: what we replicated, against which papers, with which numbers](#validation-what-we-replicated-against-which-papers-with-which-numbers)
 - [Validation targets (must pass before data generation)](#validation-targets-must-pass-before-data-generation)
-- [Constants verification (task T0, 2026-11-24, the team)](#constants-verification-task-t0-2026-11-24-the-team)
+- [Constants verification (task T0, 2026-11-24, the maintainers)](#constants-verification-task-t0-2026-11-24-the-team)
 - [Assumption register (math ↔ biology/experiment) and validation cases](#assumption-register-math--biologyexperiment-and-validation-cases)
-- [GCI study — 2D M1 mesh independence (T3, the team, 2026-11-24)](#gci-study--2d-m1-mesh-independence-t3-the-team-2026-11-24)
-- [Paired-design GCI study — 2D V1/V2 mesh independence at Re ≤ 60, φ ≤ 0.6, τ_w ≤ 150 Pa (T10 Part 3, the team, 2026-11-24)](#paired-design-gci-study--2d-v1v2-mesh-independence-at-re--60---06-w--150-pa-t10-part-3-the-team-2026-11-24)
+- [GCI study — 2D M1 mesh independence (T3, the maintainers, 2026-11-24)](#gci-study--2d-m1-mesh-independence-t3-the-team-2026-11-24)
+- [Paired-design GCI study — 2D V1/V2 mesh independence at Re ≤ 60, φ ≤ 0.6, τ_w ≤ 150 Pa (T10 Part 3, the maintainers, 2026-11-24)](#paired-design-gci-study--2d-v1v2-mesh-independence-at-re--60---06-w--150-pa-t10-part-3-the-team-2026-11-24)
 
 ---
 
@@ -17,7 +17,7 @@ Replicated papers, verified constants, the assumption register and grid converge
 
 
 Rule: a solver earns the right to generate training data only after it reproduces published benchmark numbers.
-Targets are from [§4-validation](4-validation.md); statuses from (internal lab log) and [§4-validation](4-validation.md).
+Targets are from [validation](validation.md); statuses from (internal lab log) and [validation](validation.md).
 Labels: `verified-primary` = original full text read; `secondary` / `abstract` as marked in `knowledge/`.
 
 ### Reproduced (legacy 2D OpenFOAM runs)
@@ -31,19 +31,19 @@ Labels: `verified-primary` = original full text read; `secondary` / `abstract` a
 These are the 2 legacy validation runs (`validation` tier, 28 008 cells each, both `converged_by: residual`).
 Figure: `figures/fig07_validation_kg.png`. Geometry note: the 2023 deck's "inlet 0.075 mm, Re 12.2,
 $x_r$ 224 vs 230 µm" case is this Karino–Goldsmith **tube** (0.0755 mm is the *radius*; Wu 2015 Re is
-diameter-based), not Zhao 2008 — corrected in [§4-validation](4-validation.md) flag 1. Our 2023 COMSOL model reproduced
+diameter-based), not Zhao 2008 — corrected in [validation](validation.md) flag 1. Our 2023 COMSOL model reproduced
 $x_r = 224\,\mu$m vs the 230 µm literature value on that case (Nalla & Gereige, slide 7).
 
 ### Used as validation targets (papers, what they provide, our status)
 
 | Paper | What it provides | How we use it | Status |
 |---|---|---|---|
-| **Wu et al. 2015**, Int J Eng Sci 95:49–59, doi:10.1016/j.ijengsci.2015.06.004, PMC4521229, PMID 26240438 (`verified-primary`, read in full) | Two-fluid OpenFOAM benchmark cases: KG tube (above), Patrick channel (Hct 0.45, RBC velocity profiles at z = 8/16 µm), Zhao expansion (Hct 0.20, 125 544 nodes), crevices (Hct 0.40); closures transcribed in [§2-theory](2-theory.md) | KG reproduced (table above); Patrick profiles and Zhao depletion are the multiphase gates (V3/V4) | KG **done**; Patrick/Zhao planned for the two-fluid solver |
+| **Wu et al. 2015**, Int J Eng Sci 95:49–59, doi:10.1016/j.ijengsci.2015.06.004, PMC4521229, PMID 26240438 (`verified-primary`, read in full) | Two-fluid OpenFOAM benchmark cases: KG tube (above), Patrick channel (Hct 0.45, RBC velocity profiles at z = 8/16 µm), Zhao expansion (Hct 0.20, 125 544 nodes), crevices (Hct 0.40); closures transcribed in [models](models/README.md) | KG reproduced (table above); Patrick profiles and Zhao depletion are the multiphase gates (V3/V4) | KG **done**; Patrick/Zhao planned for the two-fluid solver |
 | **Zhao et al. 2008**, Ann Biomed Eng 36:1130–1141, doi:10.1007/s10439-008-9494-z, PMID 18418710, PMCID PMC6390961 (`verified-primary` abstract) | Planar 100→200 µm sudden expansion, Hct 20 %, Re 8.3–41.7; qualitative recirculation / RBC-depleted zone near the step | Qualitative CFL comparison for M2b. A 2D **single-phase** model cannot represent it (3D rectangular channel, depletion, depth): our planar E = 2 Newtonian run at Re 12.2 gives $x_r/h_1 = 0.536$ vs 3.07 — documented as CHECK, not comparable (`cfd/openfoam/validation_zhao2d.txt`) | qualitative only |
 | **Sezer et al. 2026**, Micromachines 17(3):316, doi:10.3390/mi17030316, PMC13029181 (`verified`, full text read) | Euler–Euler (Fluent) in the Zhao expansion: $\Delta P^* = \Delta P/(\tfrac12 \rho_p u_i^2)$ correlation $\Delta P^* = 226.72\,\alpha_R^2 - 148.57\,\alpha_R + 117.37$ (Eq. 23, max rel. err 1.13 %, minimum at $\alpha_R \approx 0.3$), CFL definition Eq. 21 and CFL values (Fig. 13, figures only); Saffman–Mei lift, Gidaspow drag, Jung Carreau–Yasuda mixture viscosity (λ = 0.110 s) | Quantitative two-fluid target: ΔP*(α_R) trend + minimum location, CFL trend (2D vs their 3D quarter domain, factor `TODO`) | target for the in-progress v2 two-fluid work |
 | **Gracka et al. 2022**, Comput Methods Programs Biomed 226:107117, doi:10.1016/j.cmpb.2022.107117 (CC BY; read in full → `verified`) | Hyperbolic contractions (throat 54 / 20 µm, Ht 5 %): experimental CFL ≈ **5 µm (A)** and **35 µm (B)** ~300 µm downstream of the throat; EE vs Euler–Lagrange comparison | CFL-thickness validation metric for the multiphase models (`validation/` targets 5/35 µm) | target for v2 |
 | **Patrick et al.** (as used by Wu 2015 §3.2 and Sezer 2026 Fig. 7) | Measured RBC velocity profiles in a 100 µm-deep channel at Hct 0.45, z = 8 / 16 µm | RBC-phase velocity profiles gate for M2b (data live in the Sezer figures) | need the data extracted |
-| **Fedosov et al. 2010**, Microcirculation 17:615, doi:10.1111/j.1549-8719.2010.00056.x, PMC3529161 (`verified`, full text) | DPD deformable-RBC tubes D = 10–40 µm, Ht 0.15–0.45: CFL wider at lower Ht and larger D (D = 10 µm, Ht 0.45: 1.19–1.45 µm); weak shear-rate dependence; in-vivo CFL 0.5–4 µm; Pries Fåhræus relation Eq. 12 | Trends + calibration data for the V4 wall-lift closure ([§2-theory](2-theory.md)); CFL(D, Ht) curves in Fig. 10 (digitise) | used as closure evidence |
+| **Fedosov et al. 2010**, Microcirculation 17:615, doi:10.1111/j.1549-8719.2010.00056.x, PMC3529161 (`verified`, full text) | DPD deformable-RBC tubes D = 10–40 µm, Ht 0.15–0.45: CFL wider at lower Ht and larger D (D = 10 µm, Ht 0.45: 1.19–1.45 µm); weak shear-rate dependence; in-vivo CFL 0.5–4 µm; Pries Fåhræus relation Eq. 12 | Trends + calibration data for the V4 wall-lift closure ([models](models/README.md)); CFL(D, Ht) curves in Fig. 10 (digitise) | used as closure evidence |
 
 Mesh-independence gate (all families): Roache 3-level GCI, $r = 1.5$, $F_s = 1.25$, thresholds < 2 % on
 $\Delta p^*$ and $x_r/h_1$, < 5 % on $f_{window}$ — 30/30 runs converged, full table in
@@ -52,7 +52,7 @@ $\Delta p^*$ and $x_r/h_1$, < 5 % on $f_{window}$ — 30/30 runs converged, full
 `max τ*_w` cell-size-dependent at sharp corners — **not** a corpus target).
 
 Cross-method target: L1 (finite-volume) vs L2 (3D LBM in 2D mode) must agree within 5 % relative L2 on
-u, τ, φ ([§4-validation](4-validation.md), threshold `TODO: confirm`).
+u, τ, φ ([validation](validation.md), threshold `TODO: confirm`).
 
 ---
 
@@ -71,10 +71,10 @@ If the 2023 COMSOL results are found, add their fields as extra targets.
 
 ---
 
-## Constants verification (task T0, 2026-11-24, the team)
+## Constants verification (task T0, 2026-11-24, the maintainers)
 
 
-Rule (from [§2-theory](2-theory.md)): every constant has a source from `knowledge/` or is marked
+Rule (from [models](models/README.md)): every constant has a source from `knowledge/` or is marked
 `TODO: verify` / `TODO: source`. Statuses used below: `verified-primary` (original source read in full —
 only possible for open-access full texts), `secondary` (value as quoted by a named citing paper; original not
 read), `not found` (could not be located/read — nothing invented), `TODO: source`.
@@ -111,9 +111,9 @@ upstream 1 mm / downstream 2 mm. Cross-check: Re = ρUd₁/μ = 1027·0.0757·15
 Targets (x_r from the step along the outer wall, Wu 2015 Fig. 3): 230 µm at Re 12.2 → x_r/d₁ = 1.523;
 715 µm at Re 37.8 → x_r/d₁ = 4.735. The 2023 slide's "inlet 0.075 mm" is the radius R₁.
 
-### Discrepancy flags (for (internal planning notes) / the team)
+### Discrepancy flags (for (internal planning notes) / the maintainers)
 
-1. [3-methods](3-methods.md) attributes "h₁ = 75 µm, φ = 0.22, Re = 12.2, reattachment 224–230 µm" to Zhao 2008.
+1. [3-methods](models/hierarchy.md) attributes "h₁ = 75 µm, φ = 0.22, Re = 12.2, reattachment 224–230 µm" to Zhao 2008.
    The primary source (Zhao 2008 abstract) says 100:200 µm, Hct 20%, Re = 8.3–41.7. The 75 µm / 0.22 / 12.2 /
    224–230 µm values come from the owner's 2023 deck (slide 7: "Inlet: 0.075mm, Ht: 0.22, Re: 12.2", "Flow
    Reattachment Point: 224 um (230 um - Literature)"), whose ref [8] is Wu et al. 2015. In Wu 2015, Re = 12.2
@@ -141,7 +141,7 @@ finding**, with its source and status. Labels: `verified` = original full text r
 ### Sources read 2026-11-24
 | Key | Citation | Access | Use |
 |---|---|---|---|
-| Wu15 | Wu et al., Int J Eng Sci 95:49 (2015), PMC4521229 | full | closures, KG / Zhao benchmarks ([§2-theory](2-theory.md)) |
+| Wu15 | Wu et al., Int J Eng Sci 95:49 (2015), PMC4521229 | full | closures, KG / Zhao benchmarks ([models](models/README.md)) |
 | Sezer26 | Sezer, Kaya, Tabatabaei Malazi, Dalkılıç, Micromachines 17(3):316 (2026), doi 10.3390/mi17030316, PMC13029181 | full | Euler–Euler closures, ΔP*(α_R), CFL in Zhao expansion |
 | Bern25 | Bernardelli, Piergiovanni, Bianchi, Carlo-Stella, Costantino, Casagrande, Ann Biomed Eng (2025), doi 10.1007/s10439-025-03678-2, PMC12006216 | full | **microfluidic shear encapsulation into RBCs** (our application) |
 | Amar26 | Amar et al., Small (2026), doi 10.1002/smll.74818, PMC13580257 | full | shear-triggered release, pore/hemolysis thresholds, areal-strain criterion |
@@ -149,7 +149,7 @@ finding**, with its source and status. Labels: `verified` = original full text r
 | Pier20 | Piergiovanni, Casagrande, Taverna et al., Ann Biomed Eng 48:236 (2020), doi 10.1007/s10439-019-02342-w | full (owner PDF) | encapsulation index Eq. 1, 50 µm channel, Ht 1–10 %, exposure 0.15–1.5 s, Tillman diagram |
 | Zeibi23 | Zeibi Shirejini, Carberry, Alt, Gregory, Hagemeyer, Adv Funct Mater (2023), doi 10.1002/adfm.202303717 | metadata only | review, shear-responsive delivery (background) |
 | Park25 | Park et al., Nat Commun (2025), doi 10.1038/s41467-025-65185-1, PMC12638801 | abstract | RBC hitchhiking in vivo — background only, not a flow case |
-| COMSOL | COMSOL 6.3 CFD Module, Euler–Euler theory (09.158/09.159) | full | equation structure ([§2-theory](2-theory.md)) |
+| COMSOL | COMSOL 6.3 CFD Module, Euler–Euler theory (09.158/09.159) | full | equation structure ([models](models/README.md)) |
 
 ### Assumption register
 | # | Assumption (where used) | Biological / experimental basis | Source, status | Strength |
@@ -162,7 +162,7 @@ finding**, with its source and status. Labels: `verified` = original full text r
 | A6 | Saffman shear lift drives cells from walls | CFL / Fåhræus–Lindqvist effect observed; mechanism disputed: shear-gradient, granular temperature, or deformability (Secomb & Pries) | Sezer26 §1 verified (lists the competing mechanisms, citing [2–9]) | weak mechanism, strong phenomenon → calibrate on CFL data |
 | A7 | Shear window 30–60 Pa for encapsulation (2023 report) | Bern25: loading achieved at max wall shear 49.7 Pa (50 µL/min, 1 % Ht), sub-hemolytic. Amar26: transient pores ≈ 15 Pa, hemolysis threshold ≈ 45 Pa | Bern25 Discussion verified; Amar26 Intro secondary (citing [18,19]) | **FLAG: lower bound may be ~15 Pa; upper bound depends on exposure time — window and HI must be time-aware** |
 | A8 | Encapsulation index I ∝ v·τ·φ (2023 Eq. 1) | Bern25: loaded fraction ~flat for 30→50 µL/min, attributed to RBCs in the core shielded by the plasma layer → local φ and CFL matter (supports Euler–Euler over uniform φ). Amar26: release correlates with membrane areal strain; pores above ~4 % areal strain (Evans 1976) | Bern25 Discussion verified; Amar26 Fig. 4E verified, Evans secondary | medium; strain-based index = future M3b |
-| A9 | Hemolysis is dose × time (Giersiepen power law) | Bern25 sub-hemolytic at 49.7 Pa for ~0.18 s transit (L = 58.5 mm, U ≈ 0.33 m/s), above Amar's static 45 Pa → time dependence matters | Bern25 verified (transit time computed by us); Giersiepen constants secondary ([§2-theory](2-theory.md)) | medium |
+| A9 | Hemolysis is dose × time (Giersiepen power law) | Bern25 sub-hemolytic at 49.7 Pa for ~0.18 s transit (L = 58.5 mm, U ≈ 0.33 m/s), above Amar's static 45 Pa → time dependence matters | Bern25 verified (transit time computed by us); Giersiepen constants secondary ([models](models/README.md)) | medium |
 | A10 | Steady laminar flow | Devices are syringe-pump driven at constant Q (Bern25 §Methods); steady models capture mean RBC behaviour (Recktenwald, via Sezer) | Bern25 verified; Sezer26 §1 secondary | strong |
 | A11 | Developed inlet profile (owner choice) | Sezer26: entrance length 172.67 µm < 20 % of the inlet section → developed; uniform-φ inlet in their model | Sezer26 §2.4 Eq. 20 verified | medium; real chips have tubing → chip contractions |
 | A12 | 2D planar (axisymmetric for KG) | Real channels are rectangular / square (Bern25 50×50 µm, Sezer26 100×100 µm) | verified | weak for absolute numbers → 2D↔3D factor `TODO` |
@@ -179,7 +179,7 @@ finding**, with its source and status. Labels: `verified` = original full text r
 | V-Bernardelli encapsulation channel | 50 µm square × 58.5 mm, 30 / 50 µL/min, Ht 1 / 10 %, 49.7 Pa max, loaded 70–94 % | **functional check**: predicted window exposure and its flow-rate sensitivity vs the flat loaded fraction |
 | V-Amar thresholds | pores ~15 Pa, hemolysis ~45 Pa, 4 % areal strain | thresholds for window/HI; areal strain needs M3b |
 
-### Window decision (owner + the team + the team + the team, 2026-11-24; logs data/agent_logs/window_*.md)
+### Window decision (owner + maintainers, 2026-11-24)
 Stress window = **screening statistic**; the decision criterion is **time-aware**. All metrics are post-processing
 on stored fields (no reruns), weighted by the RBC flux φ·w along RBC paths (V3/V4) or u·φ_in (V1/V2, upper-bound bias),
 never by wall stress. Star units: τ* = τ h₁/(μ_c U), t* = t U/h₁.
@@ -206,7 +206,7 @@ endorsement implied. 2023 COMSOL results/report: check group/university rules be
 ### A6 update (2026-11-24): what sustains the CFL
 Evidence: (i) steady FEniCSx V4 (drag + Saffman lift, COMSOL pseudo-time recipe) converges with only 1 % wall
 depletion; (ii) OpenFOAM EE (WenYu + LegendreMagnaudet) gives monotonic ΔP*(α), no Sezer minimum; (iii) owner's 2023
-COMSOL time-dependent runs: CFL visible early, vanished later ([§6-comsol-2023](6-comsol-2023.md)). Physical chips keep a CFL (Gracka 2022:
+COMSOL time-dependent runs: CFL visible early, vanished later ([2023 study](comsol-2023.md)). Physical chips keep a CFL (Gracka 2022:
 5/35 µm; Bern25 discussion). ⇒ the CFL in the steady state requires **deformability-induced wall lift** (force ∝ shear
 rate, independent of slip), not slip-based Saffman lift. V4 adds it, with a sourced form and a coefficient calibrated on
 measured CFL thickness (`TODO: source` form and data before production).
@@ -232,7 +232,7 @@ used Euler–Lagrange conflicts with the paper text ("Mixture Model, Laminar Flo
 
 ---
 
-## GCI study — 2D M1 mesh independence (T3, the team, 2026-11-24)
+## GCI study — 2D M1 mesh independence (T3, the maintainers, 2026-11-24)
 
 
 Roache three-level GCI, `r = 1.5`, safety factor `F_s = 1.25`, computed by `campaign/gci.py` from
@@ -247,7 +247,7 @@ All 30 runs converged (`converged_by: residual`), all `checkMesh` `Mesh OK.`.
   fields in `gs://<corpus-bucket>/corpus/v1/runs/gci/<family>/<run_id>.npz`,
   manifest `gs://<corpus-bucket>/corpus/v1/manifest_gci.jsonl`.
 - Corners: `inertial` = Newtonian, Re 25, worst geometry; `shearthin` = BirdCarreau β 30, n 0.25, Cu 2.0, a 2, Re 10.
-- Thresholds ([3-methods](3-methods.md) §0, this task step 4): **< 2 % for Δp\* and x_r/h₁, < 5 % for f_window.**
+- Thresholds ([3-methods](models/hierarchy.md) §0, this task step 4): **< 2 % for Δp\* and x_r/h₁, < 5 % for f_window.**
   `GCI L0→L1` is the estimate for level 0 (level 0 vs the next finer), `GCI L1→L2` the estimate for level 1.
 
 ### Full table
@@ -294,7 +294,7 @@ monotonically rising with mesh refinement in 9 of 10 corners (only G6 inertial i
 wall-shear maximum is set by the finest scale captured and keeps rising as the mesh refines (e.g. G5 shearthin
 81.6 → 97.4 → 115.9). Physically that is the expected `τ_w = μ γ̇` peak on a sharp corner; it is a
 *cell-size-dependent* quantity and must not be used as a corpus target without a surface-resolved metric.
-Flagged for the team.
+Flagged for the maintainers.
 
 ### Production level per family
 
@@ -327,18 +327,18 @@ All 384 M1 runs were therefore executed at **level 2** (uniform level ⇒ compar
    0.0751 (L1) / 0.0674 (L2): the L0 value is degenerate (the window region is entirely unresolved), which
    inflates the observed order to p = 5.63 and drives GCI_fine down to 1.61 %. The *direct* L1→L2 change is
    **11.4 %**, i.e. three times the 5 % requirement, so level 1 is not mesh-independent for this scalar.
-   Cost of the conservative choice: 4 428 → 9 963 cells/run for G5. the team/owner may relax G5 to level 1 if the
+   Cost of the conservative choice: 4 428 → 9 963 cells/run for G5. the maintainers/owner may relax G5 to level 1 if the
    literal GCI is preferred; the two G5 runs sets differ only by mesh density.
 4. **G6 — f_window 0.3517 / 0.3516 / 0.3515**: the flag is `divergent` only because the successive differences
    grow (e32/e21 ≈ 0.67 ⇒ negative observed order) on a **0.04 %** total variation. Numerically this scalar is
    converged at L0; the level-2 choice for G6 is therefore conservative, not necessary. Kept at 2 for
    consistency with the rule.
-5. **G7 has no GCI case** (`campaign/design_gci.py` covers G2–G6 only, per [3-methods](3-methods.md) §3). Level 2 is
+5. **G7 has no GCI case** (`campaign/design_gci.py` covers G2–G6 only, per [3-methods](models/hierarchy.md) §3). Level 2 is
    used as the documented fallback. A G7 corner pair is the missing piece if the corpus is ever re-meshed.
 
 ---
 
-## Paired-design GCI study — 2D V1/V2 mesh independence at Re ≤ 60, φ ≤ 0.6, τ_w ≤ 150 Pa (T10 Part 3, the team, 2026-11-24)
+## Paired-design GCI study — 2D V1/V2 mesh independence at Re ≤ 60, φ ≤ 0.6, τ_w ≤ 150 Pa (T10 Part 3, the maintainers, 2026-11-24)
 
 
 Roache three-level GCI (`r = 1.5`, safety factor `F_s = 1.25`, `campaign/gci.py`) across mesh levels **L1, L2, L3**
@@ -351,9 +351,9 @@ on `campaign/gci_paired_design.jsonl` (6 families G2–G7 × 2 extremes `[max_Re
   - Single retry (`relax_p = 0.2, relax_u = 0.5`) on the 2 initial L3 `not_converged` runs (`GCIP_G5_maxPhi_GN_L3` recovered `ok`; `GCIP_G5_maxRe_GN_L3` remained `not_converged`).
 - **Outcomes:** **71/72 `ok`**, **1/72 `failed`** (`GCIP_G5_maxRe_GN_L3`, `not_converged`), **72/72 archived** (archive count = run count; 211.0 MiB archives, 83.8 MiB `.npz`), **23/24 complete L1/L2/L3 triples**.
 - **Artefacts:** `gs://<corpus-bucket>/corpus/v1/manifest_gci_paired.jsonl`, `runs/gci_paired/<family>/`, `cases/gci_paired/<family>/`, `gci_paired/<family>/<case>.json`, `gci_paired/summary.md`.
-- **Window-fraction definitions** (recomputed from each `.npz`'s stored `outlet_tau`, `outlet_u_n`, `outlet_weights` using the design's own `tau_ref = mu_carrier * U / h`, per [§4-validation](4-validation.md)):
+- **Window-fraction definitions** (recomputed from each `.npz`'s stored `outlet_tau`, `outlet_u_n`, `outlet_weights` using the design's own `tau_ref = mu_carrier * U / h`, per [validation](validation.md)):
   - `f_window_15_45` (W2: 15–45 Pa), `f_window_30_60` (W1: 30–60 Pa), `f_ge_15` (D15: τ ≥ 15 Pa), `f_ge_30` (D30: τ ≥ 30 Pa).
-- **Rule (T10 step 8):** if a family has `GCI_fine > 5 %` on `Δp*` or `x_r/h₁`, list its V1/V2 `run_id`s as `needs_level3` for the team decision (no level-3 production re-runs executed here).
+- **Rule (T10 step 8):** if a family has `GCI_fine > 5 %` on `Δp*` or `x_r/h₁`, list its V1/V2 `run_id`s as `needs_level3` for the maintainers decision (no level-3 production re-runs executed here).
 
 ### Selected designs (from `campaign/paired_design.jsonl`)
 
@@ -522,7 +522,7 @@ on `campaign/gci_paired_design.jsonl` (6 families G2–G7 × 2 extremes `[max_Re
 | **G6** | 0.14 / 0.45 | **22.16** / **6.71** | — | — | **`needs_level3`** (literal) | `e21` is tiny (`0.13–0.45 %`), inflated by `p = 0.02` (`G6_maxRe_N`: `406.51→407.05→407.58`) and `p = 0.20` (`G6_maxRe_GN`, FLAG 1) |
 | **G7** | 0.03 / 1.56 | 0.07 / **94.88** (`maxRe_GN` div.) | 0.52 | **29.27** (`maxRe_GN`) | **`needs_level3`** (literal) | V1 `N` passes (`≤0.12 %`); V2 `GN` `dp*` grows 1.5 %/level (FLAG 1); `G7_maxRe_GN` `x_r` `1.478→1.486→1.494` (`e21 = 0.52 %`, `p = 0.05` → `29.27 %`) |
 
-### Diagnostic FLAGs for the team
+### Diagnostic FLAGs for the maintainers
 
 1. **FLAG 1 — Uniform-inlet corner pressure singularity explains V2 (`GN`) `dp*` low observed order (`p ≈ 0.02–0.87`) across G2–G7.**
    Every V1 (`N`, parabolic `exprFixedValue` inlet `6y(1-y)`) case has direct L2→L3 `dp*` change `e21 ≤ 0.22 %` (`p ≈ 1.2–2.5` on 10/12 cases).
@@ -538,7 +538,7 @@ on `campaign/gci_paired_design.jsonl` (6 families G2–G7 × 2 extremes `[max_Re
 
 ### `needs_level3` run_ids (T10 step 8 literal rule: families G2, G3, G6, G7)
 
-Listed for the team decision (NOT re-run). Note that under FLAG 1, G2/G6/G7 `dp*` flags stem from the V2 uniform-inlet corner singularity (`e21 ≤ 1.56 %`), while V1 `N` has `e21 ≤ 0.22 %` across all families.
+Listed for the maintainers decision (NOT re-run). Note that under FLAG 1, G2/G6/G7 `dp*` flags stem from the V2 uniform-inlet corner singularity (`e21 ≤ 1.56 %`), while V1 `N` has `e21 ≤ 0.22 %` across all families.
 
 - **G2 (54 V1/V2 run_ids):** `P_G2_B000_GN`, `P_G2_B000_N`, `P_G2_B001_GN`, `P_G2_B001_N`, `P_G2_B002_GN`, `P_G2_B002_N`, `P_G2_B003_GN`, `P_G2_B003_N`, `P_G2_B004_GN`, `P_G2_B004_N`, `P_G2_B005_GN`, `P_G2_B005_N`, `P_G2_B006_GN`, `P_G2_B006_N`, `P_G2_B007_GN`, `P_G2_B007_N`, `P_G2_B008_GN`, `P_G2_B008_N`, `P_G2_B009_GN`, `P_G2_B009_N`, `P_G2_B010_GN`, `P_G2_B010_N`, `P_G2_B011_GN`, `P_G2_B011_N`, `P_G2_C000_GN`, `P_G2_C000_N`, `P_G2_C001_GN`, `P_G2_C001_N`, `P_G2_C002_GN`, `P_G2_C002_N`, `P_G2_D000_GN`, `P_G2_D000_N`, `P_G2_D001_GN`, `P_G2_D001_N`, `P_G2_D002_GN`, `P_G2_D002_N`, `P_G2_D003_GN`, `P_G2_D003_N`, `P_G2_D004_GN`, `P_G2_D004_N`, `P_G2_D005_GN`, `P_G2_D005_N`, `P_G2_D006_GN`, `P_G2_D006_N`, `P_G2_D007_GN`, `P_G2_D007_N`, `P_G2_D008_GN`, `P_G2_D008_N`, `P_G2_D009_GN`, `P_G2_D009_N`, `P_G2_D010_GN`, `P_G2_D010_N`, `P_G2_D011_GN`, `P_G2_D011_N`
 - **G3 (54 V1/V2 run_ids):** `P_G3_B000_GN`, `P_G3_B000_N`, `P_G3_B001_GN`, `P_G3_B001_N`, `P_G3_B002_GN`, `P_G3_B002_N`, `P_G3_B003_GN`, `P_G3_B003_N`, `P_G3_B004_GN`, `P_G3_B004_N`, `P_G3_B005_GN`, `P_G3_B005_N`, `P_G3_B006_GN`, `P_G3_B006_N`, `P_G3_B007_GN`, `P_G3_B007_N`, `P_G3_B008_GN`, `P_G3_B008_N`, `P_G3_B009_GN`, `P_G3_B009_N`, `P_G3_B010_GN`, `P_G3_B010_N`, `P_G3_B011_GN`, `P_G3_B011_N`, `P_G3_C000_GN`, `P_G3_C000_N`, `P_G3_C001_GN`, `P_G3_C001_N`, `P_G3_C002_GN`, `P_G3_C002_N`, `P_G3_D000_GN`, `P_G3_D000_N`, `P_G3_D001_GN`, `P_G3_D001_N`, `P_G3_D002_GN`, `P_G3_D002_N`, `P_G3_D003_GN`, `P_G3_D003_N`, `P_G3_D004_GN`, `P_G3_D004_N`, `P_G3_D005_GN`, `P_G3_D005_N`, `P_G3_D006_GN`, `P_G3_D006_N`, `P_G3_D007_GN`, `P_G3_D007_N`, `P_G3_D008_GN`, `P_G3_D008_N`, `P_G3_D009_GN`, `P_G3_D009_N`, `P_G3_D010_GN`, `P_G3_D010_N`, `P_G3_D011_GN`, `P_G3_D011_N`

@@ -1,76 +1,84 @@
-# hemoflow & hemoflow-bench
+# hemoflow
 
-**Plug-in/plug-out open-source 2D Euler–Euler blood-flow library (`hemoflow`), interactive GitHub Pages corpus explorer (`site/`), and nondimensional multi-fidelity CFD benchmark across 13 microfluidic geometry families (`G1`–`G13`).**
+**One installable library for blood-flow simulation + data + physics-ML, with plug-in/plug-out
+geometry · physics model · solver backend · ML surrogate.** Today: 2D/2.5D microfluidics across
+13 geometry families (corpus done, validated). Next: 3D, arteries, PINN/PINO.
 
-- **Interactive Web Explorer (GitHub Pages):** [`https://saikirankumarnalla.github.io/hemoflow-bench/`](https://saikirankumarnalla.github.io/hemoflow-bench/) — modify geometry & flow/blood design parameters across `G1`–`G13` (`1,139` `V1` Newtonian / `V2` Bird–Carreau / `V4` Wu Euler–Euler two-phase runs), inspect cross-sectional $u^*(y)$ and $\varphi(y)$ profiles, and watch explicit biconcave RBCs advect along RK4 streamlines weighted by $\varphi(x, y)$ to visualize the cell-free layer (CFL).
-- **Install the Python library (`hemoflow`):**
-  ```bash
-  pip install -e .        # host-safe NumPy/SciPy closures, registries, G1-G13 geometries & CLI
-  hemoflow list-plugins   # inspect registered viscosity, drag, lift, migration & geometry plugins
-  ```
-- **Plug-in / plug-out Euler–Euler API:**
-  ```python
-  import hemoflow
+- **Interactive explorer (GitHub Pages):** [`https://saikirankumarnalla.github.io/hemoflow-bench/`](https://saikirankumarnalla.github.io/hemoflow-bench/) — geometry & flow/blood sliders across `G1`–`G13` (1,139 `V1` Newtonian / `V2` Bird–Carreau / `V4` Wu Euler–Euler runs), $u^*(y)$ / $\varphi(y)$ outlet profiles, and RBCs advected along RK4 streamlines weighted by $\varphi(x,y)$ to show the cell-free layer.
+- **Documentation:** [`docs/index.md`](docs/index.md) — user guide, models, validation, data, roadmap, plug-in guide.
 
-  # Swap built-in or custom closures by name or Python callable:
-  @hemoflow.register_viscosity("my_custom_mu")
-  def my_custom_mu(phi):
-      return 1.0 + 2.5 * phi
+## Status
 
-  cfg = hemoflow.EulerEulerConfig.v4_wu(re_p=12.0, d_hat=0.063, phi_in=0.35, k_star=2100.0)
-  cfg_custom = hemoflow.EulerEulerConfig(
-      re_p=12.0, d_hat=0.063, phi_in=0.35,
-      viscosity="my_custom_mu",
-      drag="wu_rusche_issa",
-      lift="saffman_plus_twowall",
-      migration="phillips_nonlocal",
-  )
+| Done | Next |
+|---|---|
+| 2D/2.5D microfluidic corpus: families `G1`–`G13`, variants `V1`/`V2`/`V4` (1,139 runs), validated against published benchmarks — [validation](docs/validation.md), [data](docs/data.md) | 3D volumetric geometries, arteries, PINN/PINO surrogates, 6 new microfluidic families — [roadmap](docs/roadmap.md) |
 
-  # Host-safe geometry meshing (no FEniCSx required):
-  nodes, cells, tags, min_dy = hemoflow.geometries.mesher.graded_mesh_arrays("G4", {"theta_deg": 45})
+## Install
 
-  # Full 2D Euler-Euler solve inside dolfinx/dolfinx:v0.9.0:
-  # res = hemoflow.solver.stationary.EulerEulerSolver(cfg).solve("G4")
-  # res.plot_streamlines_with_rbcs()
-  ```
+```bash
+pip install -e .     # host-safe: NumPy/SciPy only — registry, G1–G13 geometries, closures, CLI
+```
 
----
+FEniCSx backend: run inside the `dolfinx/dolfinx:v0.9.0` Docker image (or a conda-forge dolfinx
+env); `import hemoflow` itself never imports dolfinx/torch. Details: [install](docs/user-guide/install.md).
 
-High-fidelity CFD of RBC suspensions is too expensive to sample the joint design × patient space: one
-cell-resolved or two-fluid simulation of a single microchannel geometry at a single flow rate costs minutes
-to hours of compute, while a real device-optimisation question spans hundreds of geometries, flow rates and
-synthetic patient blood profiles. `hemoflow-bench` attacks this **data-scaling bottleneck** directly: all
-simulations are run in nondimensional ("star") units on validated 2D geometries, stored as analysis-ready
-arrays, and used to train and benchmark multi-fidelity surrogates (PINNs, neural operators, Gaussian
-processes) that answer the inverse design question — *for a given blood profile, which geometry and flow
-rate maximise RBC drug encapsulation while keeping hemolysis below a safe threshold, and how robust is that
-choice?*
+## Quick start
 
-The benchmark currently ships:
+```python
+import hemoflow                                    # host-safe top-level import
+hemoflow.list_plugins()                            # geometry / closure / bc plug-ins
+cfg = hemoflow.EulerEulerConfig.v4_wu(re_p=12.0, d_hat=0.063, phi_in=0.35, k_star=2100.0)
+params = {p["name"]: p["default"] for p in hemoflow.geometry_metadata("G4")["params"]}
+nodes, cells, tags, min_dy = hemoflow.geometries.mesher.graded_mesh_arrays("G4", params)
+# FEniCSx backend (inside the dolfinx image):
+# from hemoflow.solver.stationary import EulerEulerSolver
+# res = EulerEulerSolver(cfg).solve("G4"); print(res.summary()); res.to_npz("run.npz")
+```
 
-- a **legacy single-phase corpus** of 384 steady 2D OpenFOAM runs (366 converged) over six microfluidic
-  geometry families, in Newtonian and Carreau shear-thinning rheologies, with a 30-run grid-convergence
-  study and an axisymmetric validation against the Karino–Goldsmith benchmark ([details](docs/5-data.md));
-- the **2023 COMSOL Euler–Euler study** (Nalla & Gereige) that motivated the current model
-  hierarchy ([details](docs/6-comsol-2023.md));
-- the full **mathematical model** in star units — single-phase non-Newtonian, continuum two-fluid, and the
-  post-processing metrics (shear window, time-aware dose, hemolysis index, encapsulation index)
-  ([details](docs/2-theory.md));
-- **validation status** against published benchmarks (Wu 2015, Zhao 2008, Sezer 2026, Gracka 2022,
-  Patrick, Fedosov 2010) ([details](docs/4-validation.md));
-- a **cost analysis** (CPU-seconds per run, 2D vs 3D) that motivates the surrogate approach
-  ([details](docs/7-scaling.md)).
+```bash
+hemoflow list-plugins
+hemoflow inspect-geometry G4 --refine 0.5
+hemoflow solve G4 --re 12 --phi-in 0.35 --out run.npz   # needs the dolfinx environment
+```
 
-All quantities are nondimensional star units: length scaled by the inlet height $h_1$, velocity by the mean
-inlet velocity $U = Q/A$, viscosity by the high-shear plateau $\mu_\infty$, so $\rho^* = 1$, $\mathrm{Re}
-= \rho U h_1/\mu_\infty$. The physical scale of the reference device (2023 work) is $h_1 = 50\,\mu\mathrm{m}$,
-$U = 0.25\,\mathrm{m/s}$, $\rho = 1060\,\mathrm{kg/m^3}$, $\mu_\infty = 3.45\,\mathrm{mPa\cdot s}$, giving a
-stress scale $\tau_{\mathrm{ref}} = \mu_\infty U/h_1 \approx 17.25\,\mathrm{Pa}$, $\mathrm{Re} \approx 3.8$ and
-Carreau number $\mathrm{Cu} \approx 1.7\times10^4$. See [the theory chapter](docs/2-theory.md) for the general mapping.
+## Plug-in example
+
+```python
+@hemoflow.register_viscosity("my_mu")             # add your own closure plug-in
+def my_mu(phi):
+    return 1.0 + 2.5 * phi
+
+cfg = hemoflow.EulerEulerConfig(re_p=12.0, d_hat=0.063, phi_in=0.35,
+                                viscosity="my_mu",              # by registered name ...
+                                drag="wu_rusche_issa",         # ... or any built-in
+                                lift="saffman_plus_twowall",
+                                migration="phillips_nonlocal")
+# cfg.viscosity = my_mu                            # ... or pass the callable directly
+```
+
+Geometry, backend and surrogate plug-ins, and the `hemoflow.plugins` entry-point group for
+third-party packages: [contributing plug-ins](docs/contributing-plugins.md). Concepts (star units,
+case = geometry + model + backend): [concepts](docs/user-guide/concepts.md).
+
+## Repo map
+
+| Path | What |
+|---|---|
+| `hemoflow/` | the library: plug-in registry, `G1`–`G13` + `KG` geometries & mesher, closures, FEniCSx solver, CLI |
+| `cfd/` | OpenFOAM case generators and validated cases; FEniCSx two-fluid solver and benchmarks |
+| `campaign/` | sampling designs, batch runners, grid-convergence (GCI) tooling, run manifests |
+| `rbc/` | post-processing, dataset and evaluation library |
+| `pinn/` | physics-informed neural-network benchmark on the corpus runs |
+| `scripts/` | `build_web_bundle.py` — builds the explorer data bundle |
+| `site/` | interactive GitHub Pages explorer (the `G1`–`G13` corpus) |
+| `tools/portfolio/` | scripts that produce every figure and animation |
+| `tests/` | unit and integration tests (`pytest`) |
+| `docs/` | handbook: user guide, models, validation, data, roadmap, plug-in guide; figures and animations |
 
 ## Gallery
 
-### Flow through the six device families
+### Flow through the device families
+
 Tracer particles advected in the simulated velocity field, coloured by the shear stress they experience
 (the 30–60 Pa encapsulation band highlighted).
 
@@ -83,6 +91,7 @@ Tracer particles advected in the simulated velocity field, coloured by the shear
 Full-HD versions: [`docs/animations/`](docs/animations/) (MP4).
 
 ### Fields, validation and convergence
+
 ![Geometries](docs/figures/fig01_geometries.png)
 ![Velocity fields](docs/figures/fig02_velocity_fields.png)
 ![Shear-stress fields with the encapsulation window](docs/figures/fig03_shear_fields.png)
@@ -95,48 +104,13 @@ Full-HD versions: [`docs/animations/`](docs/animations/) (MP4).
 |---|---|
 | ![](docs/figures/fig09_comsol_2023.png) | ![](docs/figures/fig10_data_scaling.png) |
 
-All figures and captions: [`docs/5-data.md`](docs/5-data.md).
-
-## Repo map
-
-| Path | What |
-|---|---|
-| `docs/` | handbook: problem, theory, methods, validation, data, 2023 COMSOL study, scaling, literature, decisions; figures and animations |
-| `cfd/` | OpenFOAM case generators and validated cases (2D, star units); FEniCSx two-fluid solver and benchmarks |
-| `campaign/` | sampling designs (Sobol), batch runners, grid-convergence (GCI) tooling, run manifests |
-| `rbc/` | post-processing, dataset and evaluation library with tests |
-| `pinn/` | physics-informed neural network benchmark on the legacy runs |
-| `tools/portfolio/` | scripts that produce every figure and animation |
-| `tests/` | unit and integration tests (`pytest`) |
-
-Simulation data are not stored in git; they are published separately as a dataset.
-
-## Status
-
-- **Done (legacy):** 2D OpenFOAM pipeline validated (plane Poiseuille rel. L2 0.73 %; Karino–Goldsmith
-  reattachment within 1.0–1.5 %); 30-run GCI study; 384-run single-phase M1 corpus (366 ok); 2023 COMSOL
-  study documented. See [validation](docs/4-validation.md) and [data](docs/5-data.md).
-- **In progress:** a paired four-variant corpus (Newtonian / Carreau / Euler–Euler drag+lift / Euler–Euler
-  full, same mesh per design) with a steady FEniCSx two-fluid solver — no results are claimed here yet.
-- **Planned:** surrogate training (S0 scalars, S1 fields, S2 multi-fidelity), Monte-Carlo uncertainty
-  propagation, robust inverse design per synthetic patient blood vector, small 3D lattice-Boltzmann set.
-
-Scope is **Stage A only**: encapsulation inside a microfluidic device. Drug release in the vasculature
-(Stage B) is out of scope. No patient data is used anywhere: "patient blood profile" means synthetic
-vectors sampled from published ranges.
+All figures and captions: [`docs/data.md`](docs/data.md).
 
 ## Credits
 
 - **Sai Kiran Kumar Nalla** — author; 2023 COMSOL work and all simulation campaigns.
-- **Elio Gereige** — co-author of the 2023 COMSOL study; credited wherever its figures or results appear
-  ([2023 study](docs/6-comsol-2023.md)).
-
-Every scientific claim in the handbook carries a source label (`verified / secondary / recalled`); nothing is invented. Full
-citations with DOI/PMC identifiers: [literature](docs/8-literature.md).
-
-
-## Documentation
-Full handbook: [`docs/README.md`](docs/README.md).
+- **Elio Gereige** — co-author of the 2023 COMSOL study; credited wherever its figures or results appear ([2023 study](docs/comsol-2023.md)).
 
 ## Licence
+
 MIT — see [LICENSE](LICENSE).
