@@ -1,6 +1,6 @@
 # hemoflow
 
-[![tests](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml/badge.svg)](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml) ![python](https://img.shields.io/badge/python-3.10%2B-blue) [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE) ![runs](https://img.shields.io/badge/CFD%20runs-1,139-0072B2) ![families](https://img.shields.io/badge/geometry%20families-13-009E73) ![tests](https://img.shields.io/badge/tests-346%20passing-brightgreen)
+[![tests](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml/badge.svg)](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml) ![python](https://img.shields.io/badge/python-3.10%2B-blue) [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE) ![runs](https://img.shields.io/badge/CFD%20runs-1,139-0072B2) ![families](https://img.shields.io/badge/geometry%20families-13-009E73)
 
 **One installable library for blood-flow simulation + data + physics-ML, with plug-in/plug-out
 geometry · physics model · solver backend · ML surrogate.** Today: 2D/2.5D microfluidics across
@@ -25,7 +25,7 @@ geometry · physics model · solver backend · ML surrogate.** Today: 2D/2.5D mi
 | Inlet haematocrit φ | 0.01 – 0.60 (diluted device blood → polycythaemia) |
 | Nominal wall shear stress | 2 – 115 Pa (covers the 30–60 Pa encapsulation window) |
 | Plug-ins (built in) | 14 geometries · 4 physics models · 16 closures · 2 solver backends · 16 post-processing metrics · 5 validation benchmarks |
-| Tests | 346 passing (geometry meshes and post-processing pinned by golden tests) |
+| Tests | 346 locally (327 on CI without torch), golden tests pin meshes and post-processing; CI on Python 3.10 and 3.12 |
 
 ![corpus statistics](docs/figures/stats_corpus.png)
 
