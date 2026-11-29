@@ -31,7 +31,8 @@ def _cmd_list_plugins(args) -> int:
 def _cmd_inspect_geometry(args) -> int:
     import numpy as np
     import hemoflow
-    from hemoflow.geometries import builders, mesher
+    from hemoflow.geometry.microfluidic import builders
+    from hemoflow.mesh import graded as mesher
     fam = args.family.upper()
     meta = hemoflow.geometry_metadata(fam)
     if not meta:

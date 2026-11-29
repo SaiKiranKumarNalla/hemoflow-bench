@@ -145,7 +145,7 @@ class EulerEulerSolver:
     """High-level solver: ``EulerEulerSolver(config, bc, solver_cfg).solve(geometry_or_mesh) -> FlowResult``.
 
     ``geometry_or_mesh`` may be a family string ("G2"), a ``MeshSpec``, a ``(msh, tags)``
-    tuple (from :func:`hemoflow.geometries.mesher.custom_mesh` / ``from_gmsh``), or a dolfinx
+    tuple (from :func:`hemoflow.mesh.dolfinx.custom_mesh` / ``from_gmsh``), or a dolfinx
     ``Mesh``.  Requires the dolfinx Docker/conda environment.
     """
 
@@ -156,7 +156,7 @@ class EulerEulerSolver:
         self.solver_cfg = solver_cfg if solver_cfg is not None else SolverConfig()
 
     def _mesh_and_tags(self, geometry_or_mesh):
-        from hemoflow.geometries import mesher, builders
+        from hemoflow.mesh import dolfinx as mesher, base as builders
         if isinstance(geometry_or_mesh, str):
             fam = geometry_or_mesh.upper()
             params = getattr(self, "geometry_params", {}) or {}

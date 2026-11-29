@@ -97,7 +97,7 @@ def build_residual(W, U, cfg: EulerEulerConfig, ds=None, U_old=None, dt=None,
     Spalding wall-distance potential needed by the wall-lift plug-ins.
     """
     basix_ufl, ufl, fem = _deps()
-    from hemoflow.geometries.mesher import INLET, OUTLET, WALL
+    from hemoflow.mesh.base import INLET, OUTLET, WALL
     closures = cfg.resolve()
     visc, drag, lift, migr = (closures["viscosity"], closures["drag"],
                               closures["lift"], closures["migration"])
@@ -284,7 +284,7 @@ def boundary_conditions(W, tags, phi_in: float, inlet_profile=None, pin_outlet_p
     """Dirichlet BCs: parabolic inlet on u/w, phi = phi_in on inlet, no-slip walls (verbatim twofluid)."""
     basix_ufl, ufl, fem = _deps()
     import numpy as np
-    from hemoflow.geometries.mesher import INLET, WALL
+    from hemoflow.mesh.base import INLET, WALL
     from hemoflow.physics.two_phase.euler_euler_wu.analytic import poiseuille
     if inlet_profile is None:
         inlet_profile = poiseuille
@@ -331,7 +331,7 @@ def wall_psi(msh, tags):
     """Spalding wall-distance potential: -lap(psi) = 1, psi = 0 on WALL (verbatim twofluid)."""
     basix_ufl, ufl, fem = _deps()
     from dolfinx.fem.petsc import LinearProblem
-    from hemoflow.geometries.mesher import WALL
+    from hemoflow.mesh.base import WALL
     V = fem.functionspace(msh, ("Lagrange", 2))
     psi, q = ufl.TrialFunction(V), ufl.TestFunction(V)
     fdim = msh.topology.dim - 1

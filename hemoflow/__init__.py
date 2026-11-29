@@ -3,7 +3,7 @@
 Top-level import is **host-safe**: it never imports dolfinx/ufl/basix/petsc4py/mpi4py.
 Those are imported lazily only inside the FEniCSx solve/mesh entry points
 (:mod:`hemoflow.backends.fenicsx.formulation`, :mod:`hemoflow.backends.fenicsx.stationary`,
-:func:`hemoflow.geometries.mesher.build_dolfinx_mesh` / ``from_gmsh``).
+:func:`hemoflow.mesh.dolfinx.build_dolfinx_mesh` / ``from_gmsh``).
 
 Quick start::
 
@@ -28,7 +28,7 @@ from .core.registry import (  # noqa: F401
 )
 from . import physics  # noqa: F401  (registers built-in closures and models)
 from .physics import closures  # noqa: F401
-from . import geometries  # noqa: F401  (registers built-in geometry plugins)
+from . import geometry, mesh  # noqa: F401  (registers built-in geometry plugins)
 from . import backends  # noqa: F401  (registers built-in backends; host-safe)
 from .physics.two_phase.euler_euler_wu.config import EulerEulerConfig  # noqa: F401
 from .backends.fenicsx.config import BoundaryConfig, SolverConfig  # noqa: F401
@@ -51,5 +51,5 @@ __all__ = [
     "geometry_metadata", "PluginNotFoundError", "register_model", "register_backend", "load_entry_points",
     "EulerEulerConfig", "BoundaryConfig", "SolverConfig", "FlowResult",
     "cfl_comsol", "comsol_scaled_error",
-    "core", "physics", "backends", "registry", "closures", "geometries",
+    "core", "physics", "backends", "registry", "closures", "geometry", "mesh",
 ]
