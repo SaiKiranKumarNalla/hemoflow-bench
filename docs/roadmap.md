@@ -7,7 +7,7 @@ already run).
 ## Done
 
 - **2D/2.5D microfluidic corpus + validation.** Geometry families G1–G13 + KG
-  (`hemoflow.geometries`), plug-in closures, and the corpus of **1,139 runs** across
+  (`hemoflow.geometry`), plug-in closures, and the corpus of **1,139 runs** across
   G1–G13 in three variants — `V1` Newtonian (OpenFOAM), `V2` Bird–Carreau (OpenFOAM),
   `V4` Wu Euler–Euler + Saffman + two-wall lift + non-local Phillips (FEniCSx) — explored
   interactively in the [web explorer](https://saikirankumarnalla.github.io/hemoflow-bench/).

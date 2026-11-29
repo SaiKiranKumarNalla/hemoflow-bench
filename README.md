@@ -29,9 +29,9 @@ import hemoflow                                    # host-safe top-level import
 hemoflow.list_plugins()                            # geometry / closure / bc plug-ins
 cfg = hemoflow.EulerEulerConfig.v4_wu(re_p=12.0, d_hat=0.063, phi_in=0.35, k_star=2100.0)
 params = {p["name"]: p["default"] for p in hemoflow.geometry_metadata("G4")["params"]}
-nodes, cells, tags, min_dy = hemoflow.geometries.mesher.graded_mesh_arrays("G4", params)
+nodes, cells, tags, min_dy = hemoflow.mesh.graded.graded_mesh_arrays("G4", params)
 # FEniCSx backend (inside the dolfinx image):
-# from hemoflow.solver.stationary import EulerEulerSolver
+# from hemoflow.backends.fenicsx.stationary import EulerEulerSolver
 # res = EulerEulerSolver(cfg).solve("G4"); print(res.summary()); res.to_npz("run.npz")
 ```
 

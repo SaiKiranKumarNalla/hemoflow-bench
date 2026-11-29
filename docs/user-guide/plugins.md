@@ -43,7 +43,7 @@ cfg3 = hemoflow.EulerEulerConfig(re_p=12.0, d_hat=0.063, phi_in=0.35, viscosity=
 ## Geometry catalogue (G1–G13 + KG)
 
 All in star units ($h_1 = 1$); boundary tags `INLET` / `OUTLET` / `WALL`
-(`hemoflow.geometries.mesher`).
+(`hemoflow.mesh.graded`).
 
 | ID | Name | Topology | Parameters (default, range) |
 |---|---|---|---|
@@ -65,7 +65,7 @@ All in star units ($h_1 = 1$); boundary tags `INLET` / `OUTLET` / `WALL`
 Build a host-safe graded mesh (no FEniCSx needed):
 
 ```python
-from hemoflow.geometries import mesher
+from hemoflow.geometry import mesher
 nodes, cells, tags, min_wall_dy = mesher.graded_mesh_arrays("G4", {"theta_deg": 45})
 ```
 

@@ -10,8 +10,8 @@ pip install -e ".[dev]"   # + pytest, ruff
 
 `import hemoflow` never imports dolfinx/ufl/basix/petsc4py/mpi4py or torch — heavy
 dependencies are imported lazily, only inside the FEniCSx solve/mesh entry points
-(`hemoflow.solver.formulation`, `hemoflow.solver.stationary`,
-`hemoflow.geometries.mesher.build_dolfinx_mesh` / `from_gmsh`) and the optional ML
+(`hemoflow.backends.fenicsx.formulation`, `hemoflow.backends.fenicsx.stationary`,
+`hemoflow.mesh.graded.build_dolfinx_mesh` / `from_gmsh`) and the optional ML
 adapters. Everything else (geometry builders, graded mesher, closure registry, configs,
 CLI) runs on a plain host.
 

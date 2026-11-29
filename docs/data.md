@@ -16,7 +16,7 @@ figure index.
 
 - **1,139 runs** over the 13 microfluidic geometry families `G1`–`G13` (see
   [the geometry catalogue](user-guide/plugins.md)), in three paired variants
-  (`hemoflow.geometries.families.VARIANTS`):
+  (`hemoflow.geometry.families.VARIANTS`):
   - `V1` Newtonian (OpenFOAM `simpleFoam`),
   - `V2` Bird–Carreau shear-thinning (OpenFOAM),
   - `V4` Wu two-phase Euler–Euler + Saffman + two-wall lift + non-local Phillips (FEniCSx).

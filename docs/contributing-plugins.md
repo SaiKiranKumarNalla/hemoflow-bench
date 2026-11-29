@@ -53,7 +53,7 @@ bundle) and registers a builder `builder(params, level) -> MeshSpec`:
 
 ```python
 import hemoflow
-from hemoflow.geometries.builders import build_geometry
+from hemoflow.geometry.microfluidic.builders import build_geometry
 
 @hemoflow.register_geometry(
     "G2S", name="Scaled expansion", topology="1 -> 1",
@@ -65,10 +65,10 @@ def g2_scaled(params, level: int = 1):
 ```
 
 Build a full family from blocks/patches with the dataclasses in
-`hemoflow.geometries.builders` (`MeshSpec`, `Block2D`, `PatchSpec`, `Point2D/Point3D`,
+`hemoflow.geometry.microfluidic.builders` (`MeshSpec`, `Block2D`, `PatchSpec`, `Point2D/Point3D`,
 `ArcEdge`); boundary patches use the tags `INLET` / `OUTLET` / `WALL` from
-`hemoflow.geometries.mesher`. Host-safe check:
-`hemoflow.geometries.mesher.graded_mesh_arrays("G2S", {"E": 3.0})` must run without
+`hemoflow.mesh.graded`. Host-safe check:
+`hemoflow.mesh.graded.graded_mesh_arrays("G2S", {"E": 3.0})` must run without
 dolfinx.
 
 Target protocol (architecture): `Geometry` exposes `name`, `dim` (2 | 3), `params: dict`,
