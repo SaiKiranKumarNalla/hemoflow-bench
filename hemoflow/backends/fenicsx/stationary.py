@@ -150,7 +150,7 @@ class EulerEulerSolver:
     """
 
     def __init__(self, config, bc=None, solver_cfg=None):
-        from hemoflow.solver.config import BoundaryConfig, SolverConfig
+        from hemoflow.backends.fenicsx.config import BoundaryConfig, SolverConfig
         self.config = config
         self.bc = bc if bc is not None else BoundaryConfig()
         self.solver_cfg = solver_cfg if solver_cfg is not None else SolverConfig()
@@ -177,9 +177,9 @@ class EulerEulerSolver:
         from dolfinx import fem
         from dolfinx.fem.petsc import NonlinearProblem  # noqa: F401
         import ufl
-        from hemoflow.solver.formulation import (build_space, build_residual,
+        from hemoflow.backends.fenicsx.formulation import (build_space, build_residual,
                                                  boundary_conditions, initial_guess, wall_psi)
-        from hemoflow.solver.result import FlowResult
+        from hemoflow.core.result import FlowResult
         if geometry_params is not None:
             self.geometry_params = geometry_params
         msh, tags, spec = self._mesh_and_tags(geometry_or_mesh)
@@ -208,7 +208,7 @@ class EulerEulerSolver:
         """Project the mixed solution onto a resampled grid -> FlowResult."""
         import numpy as np
         from dolfinx import fem as _fem, geometry as _geo
-        from hemoflow.solver.result import FlowResult
+        from hemoflow.core.result import FlowResult
         u, _w, p, phi = U.sub(0), U.sub(1), U.sub(2), U.sub(3)
         bb = msh.geometry.x
         x0, x1 = float(bb[:, 0].min()), float(bb[:, 0].max())

@@ -9,7 +9,7 @@ with ``a = d_hat/2``, ``phi_c = clip(phi, 0, PHI_JAM)``, and the smooth jam tape
 """
 from __future__ import annotations
 
-from hemoflow.registry import register_migration
+from hemoflow.core.registry import register_migration
 from . import _dual as D
 from .constants import GDOT_EPS, K_C, K_MU, PHI_JAM, PHILLIPS_NL_C
 

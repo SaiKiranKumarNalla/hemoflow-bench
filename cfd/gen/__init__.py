@@ -1,6 +1,5 @@
 """Nondimensional OpenFOAM case generator for 2D microfluidic families G2–G7."""
 
-from cfd.gen.case import write_case
 from cfd.gen.geometry import (
     ArcEdge,
     Block2D,
@@ -33,3 +32,11 @@ __all__ = [
     "format_block_mesh_dict",
     "write_case",
 ]
+
+
+def __getattr__(name):
+    # lazy: the case writer moved to hemoflow.backends.openfoam.case (which imports cfd.gen.geometry)
+    if name == "write_case":
+        from hemoflow.backends.openfoam.case import write_case
+        return write_case
+    raise AttributeError(f"module 'cfd.gen' has no attribute {name!r}")

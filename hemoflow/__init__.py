@@ -2,7 +2,7 @@
 
 Top-level import is **host-safe**: it never imports dolfinx/ufl/basix/petsc4py/mpi4py.
 Those are imported lazily only inside the FEniCSx solve/mesh entry points
-(:mod:`hemoflow.solver.formulation`, :mod:`hemoflow.solver.stationary`,
+(:mod:`hemoflow.backends.fenicsx.formulation`, :mod:`hemoflow.backends.fenicsx.stationary`,
 :func:`hemoflow.geometries.mesher.build_dolfinx_mesh` / ``from_gmsh``).
 
 Quick start::
@@ -19,24 +19,37 @@ from __future__ import annotations
 
 __version__ = "0.2.0"
 
-from . import registry  # noqa: F401
-from .registry import (  # noqa: F401
+from . import core  # noqa: F401
+from .core import registry  # noqa: F401
+from .core.registry import (  # noqa: F401
     register_plugin, register_viscosity, register_drag, register_lift,
-    register_migration, register_geometry, register_bc, get_plugin, list_plugins,
-    geometry_metadata, PluginNotFoundError,
+    register_migration, register_geometry, register_bc, register_model, register_backend,
+    get_plugin, list_plugins, load_entry_points, geometry_metadata, PluginNotFoundError,
 )
-from . import closures  # noqa: F401  (registers built-in closure plugins)
+from . import physics  # noqa: F401  (registers built-in closures and models)
+from .physics import closures  # noqa: F401
 from . import geometries  # noqa: F401  (registers built-in geometry plugins)
-from . import solver  # noqa: F401
-from .solver import EulerEulerConfig, BoundaryConfig, SolverConfig, FlowResult  # noqa: F401
-from .solver.stationary import cfl_comsol, comsol_scaled_error  # noqa: F401
+from . import backends  # noqa: F401  (registers built-in backends; host-safe)
+from .physics.two_phase.euler_euler_wu.config import EulerEulerConfig  # noqa: F401
+from .backends.fenicsx.config import BoundaryConfig, SolverConfig  # noqa: F401
+from .core.result import FlowResult  # noqa: F401
+from .backends.fenicsx.stationary import cfl_comsol, comsol_scaled_error  # noqa: F401
+
+
+def __getattr__(name):
+    # Deprecated attribute access to the pre-0.3 layout (the shims emit a DeprecationWarning).
+    if name == "solver":
+        import importlib
+        return importlib.import_module("hemoflow.solver")
+    raise AttributeError(f"module 'hemoflow' has no attribute {name!r}")
+
 
 __all__ = [
     "__version__",
     "register_plugin", "register_viscosity", "register_drag", "register_lift",
     "register_migration", "register_geometry", "register_bc", "get_plugin", "list_plugins",
-    "geometry_metadata", "PluginNotFoundError",
+    "geometry_metadata", "PluginNotFoundError", "register_model", "register_backend", "load_entry_points",
     "EulerEulerConfig", "BoundaryConfig", "SolverConfig", "FlowResult",
     "cfl_comsol", "comsol_scaled_error",
-    "registry", "closures", "geometries", "solver",
+    "core", "physics", "backends", "registry", "closures", "geometries",
 ]

@@ -71,7 +71,7 @@ def _cmd_solve(args) -> int:
         print("solve requires the dolfinx environment (dolfinx/dolfinx:v0.9.0 Docker image or "
               "conda-forge dolfinx). Install it, then re-run: hemoflow solve ...", file=sys.stderr)
         return 3
-    from hemoflow.solver.stationary import EulerEulerSolver
+    from hemoflow.backends.fenicsx.stationary import EulerEulerSolver
     cfg = hemoflow.EulerEulerConfig.v4_wu(re_p=args.re, d_hat=args.d_hat, phi_in=args.phi_in,
                                           k_star=args.k_star)
     solver = EulerEulerSolver(cfg)

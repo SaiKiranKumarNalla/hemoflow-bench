@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from hemoflow.solver.config import EulerEulerConfig
-from hemoflow.closures.constants import (
+from hemoflow.physics.two_phase.euler_euler_wu.config import EulerEulerConfig
+from hemoflow.physics.closures.constants import (
     CROSSWIND_C, GDOT_EPS, K_C, K_MU, PHI_JAM, PHI_RES, RHO_RATIO, SUPG_W_FLOOR,
 )
 
@@ -30,7 +30,7 @@ def _deps():
 
 def closure_name(closure) -> str | None:
     """Best-effort registered name of a closure (str passthrough; callable -> registry lookup)."""
-    from hemoflow.registry import _REGISTRY
+    from hemoflow.core.registry import _REGISTRY
     if isinstance(closure, str):
         return closure
     for kind in ("viscosity", "drag", "lift", "migration", "geometry", "bc"):
@@ -137,7 +137,7 @@ def build_residual(W, U, cfg: EulerEulerConfig, ds=None, U_old=None, dt=None,
                                  ufl.grad(psi_wall), psi_wall, cfg.wall_lift_C, cfg.d_hat,
                                  cfg.wall_lift_law, cfg.wall_lift_farfield)
         elif lname == "saffman":
-            from hemoflow.closures.lift import saffman
+            from hemoflow.physics.closures.lift import saffman
             force = force + saffman(phi, cfg.re_p, cfg.d_hat, gdot_u, D_u2, slip)
         elif lname in ("abkarian_wall", "abkarian_twowall"):
             force = force + lift(phi, gdot_u, ufl.grad(psi_wall), psi_wall,
@@ -254,8 +254,8 @@ def build_residual(W, U, cfg: EulerEulerConfig, ds=None, U_old=None, dt=None,
 
 
 def mu_inf_hat(ufl, phi_reg):
-    from hemoflow.closures.viscosity import mu_inf_cp
-    from hemoflow.closures.constants import MU_PLASMA_CP
+    from hemoflow.physics.closures.viscosity import mu_inf_cp
+    from hemoflow.physics.closures.constants import MU_PLASMA_CP
     return mu_inf_cp(phi_reg) / MU_PLASMA_CP
 
 
@@ -285,7 +285,7 @@ def boundary_conditions(W, tags, phi_in: float, inlet_profile=None, pin_outlet_p
     basix_ufl, ufl, fem = _deps()
     import numpy as np
     from hemoflow.geometries.mesher import INLET, WALL
-    from hemoflow.solver.analytic import poiseuille
+    from hemoflow.physics.two_phase.euler_euler_wu.analytic import poiseuille
     if inlet_profile is None:
         inlet_profile = poiseuille
     msh = W.mesh
@@ -317,7 +317,7 @@ def boundary_conditions(W, tags, phi_in: float, inlet_profile=None, pin_outlet_p
 def initial_guess(W, U, cfg: EulerEulerConfig, length: float):
     """Poiseuille inlet guess for u/w, linear p drop, phi = phi_in (verbatim twofluid)."""
     import numpy as np
-    from hemoflow.solver.analytic import poiseuille, mixture_viscosity_hat
+    from hemoflow.physics.two_phase.euler_euler_wu.analytic import poiseuille, mixture_viscosity_hat
     mu = float(mixture_viscosity_hat(cfg.phi_in))
     for sub in (0, 1):
         _dim = W.mesh.topology.dim
