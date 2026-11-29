@@ -149,6 +149,7 @@ export function interpolate(obj, variant, target, sigma = 0.16, topK = 4) {
       nearest,
       dist: Math.sqrt(best),
       exact: best < 1e-8 ? nearest : null,
+      nBlend: 1,
     };
   }
 
@@ -174,7 +175,7 @@ export function interpolate(obj, variant, target, sigma = 0.16, topK = 4) {
       for (const f of fieldNames) out[f][i] = nearest.fields[f][i];
     }
   }
-  return { nx, ny, x0, x1, y0, y1, mask: nearest.mask, fields: out, nearest, dist: Math.sqrt(best), exact: null };
+  return { nx, ny, x0, x1, y0, y1, mask: nearest.mask, fields: out, nearest, dist: Math.sqrt(best), exact: null, nBlend: sameGeom.length };
 }
 
 /** Compute a derived field (speed/shear/vort/p/phi) using true physical dx, dy spacing. */
@@ -190,8 +191,13 @@ export function deriveField(name, f, nx, ny, x0 = 0, x1 = 1, y0 = 0, y1 = 1, mas
       for (let i = 0; i < nx; i++) {
         const idx = j * nx + i;
         if (mask && !mask[idx]) continue;
-        const i0 = Math.max(0, i - 1), i1 = Math.min(nx - 1, i + 1);
-        const j0 = Math.max(0, j - 1), j1 = Math.min(ny - 1, j + 1);
+        // one-sided differences next to walls/outside the mask so solid-cell values never leak into gradients
+        let i0 = Math.max(0, i - 1), i1 = Math.min(nx - 1, i + 1);
+        let j0 = Math.max(0, j - 1), j1 = Math.min(ny - 1, j + 1);
+        if (mask && !mask[j * nx + i0]) i0 = i;
+        if (mask && !mask[j * nx + i1]) i1 = i;
+        if (mask && !mask[j0 * nx + i]) j0 = j;
+        if (mask && !mask[j1 * nx + i]) j1 = j;
         const spanX = (i1 - i0) * dx || dx;
         const spanY = (j1 - j0) * dy || dy;
         const dudx = (ux[j * nx + i1] - ux[j * nx + i0]) / spanX;
