@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hemoflow"
-version = "0.2.0"
+version = "0.3.0"
 description = "Plug-in/plug-out 2D Euler-Euler blood-flow library (Wu two-phase, COMSOL-compatible stationary solver) + interactive corpus viewer data tools"
 readme = "README.md"
 requires-python = ">=3.10"
