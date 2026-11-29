@@ -1,5 +1,7 @@
 # hemoflow
 
+[![tests](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml/badge.svg)](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml) ![python](https://img.shields.io/badge/python-3.10%2B-blue) [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE) ![runs](https://img.shields.io/badge/CFD%20runs-1,139-0072B2) ![families](https://img.shields.io/badge/geometry%20families-13-009E73) ![tests](https://img.shields.io/badge/tests-346%20passing-brightgreen)
+
 **One installable library for blood-flow simulation + data + physics-ML, with plug-in/plug-out
 geometry · physics model · solver backend · ML surrogate.** Today: 2D/2.5D microfluidics across
 13 geometry families (corpus done, validated). Next: 3D, arteries, PINN/PINO.
@@ -12,6 +14,22 @@ geometry · physics model · solver backend · ML surrogate.** Today: 2D/2.5D mi
 | Done | Next |
 |---|---|
 | 2D/2.5D microfluidic corpus: families `G1`–`G13`, variants `V1`/`V2`/`V4` (1,139 runs), validated against published benchmarks — [validation](docs/validation.md), [data](docs/data.md) | 3D volumetric geometries, arteries, PINN/PINO surrogates, 6 new microfluidic families — [roadmap](docs/roadmap.md) |
+
+## By the numbers
+
+| | |
+|---|---|
+| CFD runs (all converged) | **1,139** = 380 designs × V1 Newtonian (380) / V2 Bird–Carreau (379) / V4 two-phase Euler–Euler (380) |
+| Geometry families | **13** microfluidic families (G1–G13), 2D/2.5D |
+| Reynolds number | 0.73 – 59 (steady laminar) |
+| Inlet haematocrit φ | 0.01 – 0.60 (diluted device blood → polycythaemia) |
+| Nominal wall shear stress | 2 – 115 Pa (covers the 30–60 Pa encapsulation window) |
+| Plug-ins (built in) | 14 geometries · 4 physics models · 16 closures · 2 solver backends · 16 post-processing metrics · 5 validation benchmarks |
+| Tests | 346 passing (geometry meshes and post-processing pinned by golden tests) |
+
+![corpus statistics](docs/figures/stats_corpus.png)
+
+*Regenerate with `python scripts/repo_stats.py` (reads `site/data/index.json`).*
 
 ## Install
 
