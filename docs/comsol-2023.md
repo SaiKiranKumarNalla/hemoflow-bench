@@ -1,4 +1,4 @@
-# 6 · The 2023 COMSOL study (Nalla & Gereige)
+# The 2023 COMSOL study (Nalla & Gereige)
 
 The original Euler–Euler study that started this project.
 
@@ -38,7 +38,7 @@ or equation images are copied.
   study on a 0.05 mm channel at inlet 0.25 m/s, Re 3.37; optimal encapsulation radius **0.56 R vs ≈ 0.6 R**
   (Piergiovanni 2020) in a straight channel.
 - Encapsulation: high-index zone **0.2 < I < 0.4** with the index of Piergiovanni et al. 2020 Eq. 1
-  ($I = v\tau\phi/(v_{max}\tau_{max}\phi_{max})$, see `docs/02_math.md` §3 caveats); optimal shear window
+  ($I = v\tau\phi/(v_{max}\tau_{max}\phi_{max})$, see [post-processing](models/post-processing.md) caveats); optimal shear window
   **30–60 Pa**; optimal ring at ≈ 0.6 R covering **~57.8 % of the cross-section** (tubular pinch).
 - Variable effects (slide 9): higher max shear at higher velocity / lower diameter; longer exposure at lower
   velocity / higher length (L/D fixed at 20); higher I at higher D and L; **higher velocities can stay below
@@ -51,9 +51,9 @@ or equation images are copied.
 
 The 2023 time-dependent runs showed a **cell-free layer only in early snapshots; the CFL disappeared later**,
 while physical chips keep one. Our steady two-fluid solutions with drag + slip-based Saffman lift reproduce
-the same failure (~1 % wall depletion at steady state, [§4-validation](4-validation.md) A6 update), and the owner's recollection
+the same failure (~1 % wall depletion at steady state, [validation](validation.md) A6 update), and the owner's recollection
 of the 2023 behaviour matches. Conclusion: **a steady CFL requires deformability-induced wall lift**
-(Abkarian-type, force ∝ shear rate, independent of slip — `docs/02_math.md` §5, [§2-theory](2-theory.md)), which is
+(Abkarian-type, force ∝ shear rate, independent of slip — [two-phase](models/two-phase.md), [models](models/README.md)), which is
 what variant V4 adds. The CFL is therefore visible **only transiently** in models without it — a concrete,
 checkable modelling lesson carried into the v2 corpus design.
 
@@ -65,7 +65,7 @@ Figure: `figures/fig09_comsol_2023.png` (panel of the 2023 figures/results, cred
 
 
 Source: `knowledge/papers/pdf/nalla-gereige-2023-slides.pptx`, slide 6 "Model Definition" (COMSOL UI screenshots,
-read 2026-11-24 by the team) and slide 7. The report (`…-report.pdf`) gives no settings; its ref [8] is the model's
+read 2026-11-24 by the maintainers) and slide 7. The report (`…-report.pdf`) gives no settings; its ref [8] is the model's
 literature basis.
 
 | Item | Value on the slides | Note |
@@ -86,7 +86,7 @@ so its closures are the reference closures for M2b:
 > Wu, W.-T., Yang, F., Antaki, J. F., Aubry, N., Massoudi, M. (2015). Study of blood flow in several benchmark
 > micro-channels using a two-fluid approach. *Int. J. Eng. Sci.* 95, 49–59. doi:10.1016/j.ijengsci.2015.06.004
 
-→ For M2b, take the closures from Wu et al. 2015 (being verified in task T0, [§4-validation](4-validation.md))
+→ For M2b, take the closures from Wu et al. 2015 (being verified in task T0, [validation](validation.md))
 and use the slide-6 boundary conditions and phase properties above. Run in star units (h₁ = 1, U = 1).
 
 ### Owner confirmation 2026-11-24 (2023 COMSOL settings)
@@ -97,7 +97,7 @@ hindrance and a Yeleswarapu-type RBC viscosity, not Krieger — so the 2023 mode
 properties. Krieger φ_max used in 2023: unknown (COMSOL default 0.62 for solids). Implemented as V3
 `closure="comsol-solid"` in cfd/fenicsx/twofluid.py.
 **Decision (owner, 2026-11-24):** V3 uses Krieger with an RBC packing limit φ_max = 2/k∞ = 0.966 (Quemada high-shear
-k∞ = 2.07, [§2-theory](2-theory.md)) instead of COMSOL's rigid-sphere default 0.62 (which gives μ/μ_p = 7.4 at φ 0.45 and 205 at
+k∞ = 2.07, [models](models/README.md)) instead of COMSOL's rigid-sphere default 0.62 (which gives μ/μ_p = 7.4 at φ 0.45 and 205 at
 0.60); one comparison run at 0.62 for the article.
 **Owner recollection (2026-11-24):** in 2023 the COMSOL Euler–Euler model was run **time-dependent** and the cell-free
 layer was read from an **early snapshot**; the CFL disappeared later in the run, unlike in physical chips where it
@@ -109,7 +109,7 @@ Report "Shear encapsulation of RBCs for drug delivery" (MEC/BIO 586, 24 Jan 2023
 - The **encapsulation index I (Eq. 1)** and the **optimal shear window 30–60 Pa** and **0.2 < I < 0.4** are taken from
   **Piergiovanni, Casagrande, Taverna et al., Ann Biomed Eng 48:236–246 (2020), doi 10.1007/s10439-019-02342-w** (report
   ref. [2]), which used a COMSOL mixture model; slides 3–4 cite the same paper ("optimal zone 57.8 % of the cross-section,
-  0.6R, tubular pinch effect"). → [§4-validation](4-validation.md) A7/A8 primary source = Piergiovanni 2020 (`secondary` until read).
+  0.6R, tubular pinch effect"). → [validation](validation.md) A7/A8 primary source = Piergiovanni 2020 (`secondary` until read).
 - Validation in 2023: sudden expansion reattachment 224 µm vs 230 µm literature (KG, Re 12.2); "Formation of Cell Free
   Layers near the wall" shown on the KG case at inlet Ht 0.22 (slide 7); Zhao 2008 φ comparison via Wu 2015 Fig. (report Fig. 8).
 - Hemolysis limit reference in 2023: Sohrabi & Liu 2017, Artif Organs 41:E80, doi 10.1111/aor.12832.

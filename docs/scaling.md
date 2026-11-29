@@ -1,4 +1,4 @@
-# 7 · The data-scaling bottleneck
+# The data-scaling bottleneck
 
 Cost of high-fidelity data and why surrogates are needed.
 
@@ -41,7 +41,7 @@ So a 2D single-phase run costs **seconds to ~18 minutes** (median ~17 s) at 7 k�
   measured on the order of **~1 h per level-2 expansion case** for the gate runs (*measured on the
   in-progress v2 work*, quoted only as a cost datapoint).
 - Cell-resolved 3D (LBM + immersed boundary, HemoCell-class, arXiv:2305.02752) costs **hours per run**
-  ([§3-methods](3-methods.md), L3).
+  ([methods](models/hierarchy.md), L3).
 - The design × patient space is large: the in-progress v2 plan samples on the order of 10² designs × 3
   haematocrit levels × 4 model variants, and the surrogate must extrapolate across the continuous
   (Re, Cu, β, n, φ, geometry) space — i.e. **10³–10⁴ CFD evaluations** for a dense grid. At 2D cost that is
@@ -50,12 +50,12 @@ So a 2D single-phase run costs **seconds to ~18 minutes** (median ~17 s) at 7 k�
 ### Why surrogates / PINNs / operators — with precedents
 
 - A NN surrogate for the power-law hemolysis model reached ~10 % error on the FDA nozzle benchmark (COMSOL
-  application paper 136422, listed in [§8-literature](8-literature.md)).
+  application paper 136422, listed in [literature](literature.md)).
 - Neural operators in blood: DeepONet for platelet deformation in shear (arXiv:2503.12074); physics-guided
   surrogate for DLD device design (arXiv:2512.05649); multi-fidelity FNO with transfer learning and
   multi-fidelity scaling laws (arXiv:2304.06972, arXiv:2608.04708, arXiv:2511.01830); multi-scale RBC trauma
   coupling continuum CFD with cell-level damage (arXiv:2411.13002). All listed with links in
-  [§8-literature](8-literature.md).
+  [literature](literature.md).
 - Our own measured datapoint on legacy data: a physics-only PINN (soft BCs, MLP 64×4) on the lowest-Re
   Newtonian G2 run `M1_G2_052` (Re 1.017) reached only **85.97 % rel-L2 error in u** — diagnosed as a mass-flux
   leak local minimum, not a formulation error; the recommended fix is a divergence-free streamfunction ansatz
@@ -74,7 +74,7 @@ So a 2D single-phase run costs **seconds to ~18 minutes** (median ~17 s) at 7 k�
 Surrogates: **S0** GP/MLP ensemble on scalars (mean I, f_window, HI, Δp + uncertainty); **S1** FNO/U-Net on
 fields (u, v, τ, φ, I) from L1; **S2** = S1 pretrained on L1, fine-tuned on L2 (multi-fidelity). Inverse
 design: optimise (geometry, flow) per synthetic patient vector on S0/S2 under the HI constraint, Monte-Carlo
-uncertainty propagation (MC-2), verify top designs with L2 ([§3-methods](3-methods.md)).
+uncertainty propagation (MC-2), verify top designs with L2 ([methods](models/hierarchy.md)).
 
 The paired four-variant corpus now **in progress** (V1 Newtonian, V2 Carreau, V3 Euler–Euler drag+lift,
 V4 Euler–Euler full — same mesh per design, common plasma-viscosity scale, steady FEniCSx two-fluid

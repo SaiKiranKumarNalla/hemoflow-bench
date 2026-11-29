@@ -1,12 +1,33 @@
-# 5 · Data: the legacy corpus
+# Data: corpus cards
 
-Data card of the legacy single-phase corpus and the figure index.
+Corpus card of the current V1/V2/V4 corpus and of the legacy single-phase corpus, plus the
+figure index.
 
 ## Contents
 
+- [Current corpus: V1/V2/V4 across G1–G13](#current-corpus-v1v2v4-across-g1g13)
 - [Data card: the legacy M1 single-phase corpus (v1)](#data-card-the-legacy-m1-single-phase-corpus-v1)
 - [Figure captions](#figure-captions)
 - [Legacy figure index](#legacy-figure-index)
+
+---
+
+## Current corpus: V1/V2/V4 across G1–G13
+
+- **1,139 runs** over the 13 microfluidic geometry families `G1`–`G13` (see
+  [the geometry catalogue](user-guide/plugins.md)), in three paired variants
+  (`hemoflow.geometries.families.VARIANTS`):
+  - `V1` Newtonian (OpenFOAM `simpleFoam`),
+  - `V2` Bird–Carreau shear-thinning (OpenFOAM),
+  - `V4` Wu two-phase Euler–Euler + Saffman + two-wall lift + non-local Phillips (FEniCSx).
+- Flow/blood ranges per family: `Re` ∈ [0.73, 59.1], `phi_in` ∈ [0.0112, 0.5967],
+  `h_um` ∈ [80, 149.8] (`FLOW_PARAMS` in `hemoflow/geometries/families.py`).
+- All quantities in star units (see [concepts](user-guide/concepts.md)).
+- Interactive view of every run (geometry & flow/blood sliders, $u^*(y)$ / $\varphi(y)$
+  outlet profiles, RBC advection along RK4 streamlines weighted by $\varphi$ for the CFL):
+  [hemoflow-bench explorer](https://saikirankumarnalla.github.io/hemoflow-bench/)
+  (data bundle: `site/data/`, built by `hemoflow build-web-bundle`).
+- Simulation data are not stored in git; they are published separately as a dataset.
 
 ---
 
@@ -33,7 +54,7 @@ $p^* = \mathrm{Re}\,p_{OF}$). Sampling: scrambled Sobol, seed 20261124, 64 point
 | Mesh | GCI level 2 for all families (cells/run: 6 624 – 79 704, median 15 390; G2 up to 81 k) |
 | Stored scalars per run | Δp* ∈ [68.9, 4729.7]; x_r/h₁ ∈ [0, 2.83] (178 expansion runs); f_window ∈ [0, 0.402] (stored with the fixed 2023 window — see caveats) |
 
-Geometry families (star units, from [3-methods](3-methods.md) §2): **G2** sudden expansion
+Geometry families (star units, from [3-methods](models/hierarchy.md) §2): **G2** sudden expansion
 ($E = h_2/h_1 \in [1.5, 4]$), **G3** contraction–expansion/stenosis (throat/h₁ ∈ [0.3, 0.8],
 $L_t/h_1 \in [1, 5]$), **G4** symmetric Y bifurcation (half-angle θ ∈ [20°, 90°], daughter/parent ∈ [0.5, 1]),
 **G5** asymmetric bifurcation (width ratio ∈ [0.5, 1]), **G6** serpentine ($R_c/h_1 \in [1.5, 6]$, 1–4 bends),
@@ -65,7 +86,7 @@ Loaders must **de-duplicate the append-only manifest by `run_id`, taking the LAS
 Use the CFD fields as reference solutions only; the network needs PDE + geometry + BCs:
 
 - PDE (star units): $\nabla \cdot u = 0$; $\mathrm{Re}(u\cdot\nabla)u = -\nabla p^* + \nabla\cdot[2\mu^*(\dot\gamma)D(u)]$
-  with $\mu^* = 1$ (Newtonian) or the Carreau law of `docs/02_math.md` §2; $\dot\gamma^* = \sqrt{2D:D}$
+  with $\mu^* = 1$ (Newtonian) or the Carreau law of [single-phase](models/single-phase.md); $\dot\gamma^* = \sqrt{2D:D}$
   (check `params.rheology`).
 - Inlet: Newtonian → parabolic mean-1 profile $6y(1-y)$; Carreau → uniform $u = (1,0)$. Walls: no-slip.
   Outlet(s): $p = 0$, zero normal gradient of u (all outlets at bifurcations: $p = 0$).
@@ -76,7 +97,7 @@ Use the CFD fields as reference solutions only; the network needs PDE + geometry
 
 1. **~62 % of the Carreau runs have Cu < 10³**, which under the consistent dimensional mapping corresponds to
    **mm-scale channels** — valid flow fields, but outside the 50–150 µm encapsulation-device regime
-   ([9-decisions](9-decisions.md), "consistent dimensional mapping").
+   ([9-decisions](decisions.md), "consistent dimensional mapping").
 2. **`tau_window_star` / stored `f_window` used the fixed 2023 star window** — do not use as-is; recompute any
    window per run from the stored outlet profiles / fields (the dimensional window 30–60 Pa breaks pure
    Re-similarity: one CFD run serves many window values in post-processing).
@@ -89,7 +110,7 @@ Use the CFD fields as reference solutions only; the network needs PDE + geometry
 5. All 366 ok runs are `converged_by: "residual"`; the QoI-drift criterion never fired — stated in the card
    so nobody over-reads the convergence label.
 6. 2D planar only: real devices are square/rectangular channels (Bernardelli 50×50 µm, Sezer 100×100 µm) —
-   absolute numbers carry a 2D↔3D factor `TODO` ([§4-validation](4-validation.md) A12).
+   absolute numbers carry a 2D↔3D factor `TODO` ([validation](validation.md) A12).
 
 ---
 

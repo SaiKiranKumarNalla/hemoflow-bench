@@ -32,7 +32,7 @@ hemoflow/
 examples/  docs/  site/  tests/ (mirror package)  recipes/ (corpus designs jsonl, VM scripts) 
 ```
 
-## Contracts (Protocols) — every agent codes against these, do not change without the orchestrator
+## Contracts (Protocols) — every contributor codes against these; do not change without the maintainer
 - `Geometry`: `name`, `dim` (2 | 3), `params: dict`, `build_spec(level) -> MeshSpec`, `boundary_tags() -> dict[str,int]`,
   `metadata() -> dict` (domain: "microfluidic" | "vascular", depth_um or None).
 - `Model`: `name`, `fields` (e.g. ("u","p") or ("u","w","p","phi")), `parameters: dataclass`, `star_groups(case) -> dict`,
@@ -51,4 +51,4 @@ examples/  docs/  site/  tests/ (mirror package)  recipes/ (corpus designs jsonl
 - Old top-level folders (`campaign/ cfd/ rbc/ pinn/ tools/`) become thin deprecated shims or move to `recipes/`/`archive/`;
   remove only after the golden tests pass.
 - Release rule: public repo = 2D/2.5D + generic 3D/vascular interfaces; no CASSOULET, no scanner parameters.
-- No AI/agent names in public files; commits by the owner only (agents never push).
+- No AI or tool names in public files; commits by the owner only (automation never pushes).

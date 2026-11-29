@@ -1,132 +1,8 @@
-# 2 · Theory and mathematical models
+# Two-phase models (mixture M2, Euler–Euler V3/V4) and the cell-free layer
 
-All model equations in nondimensional (star) units.
-
-## Contents
-
-- [Mathematical model (all in star units)](#mathematical-model-all-in-star-units)
-- [Nondimensionalization + multiphase math model (tutor mode)](#nondimensionalization--multiphase-math-model-tutor-mode)
-- [Mathematical model (authoritative; supersedes the equation parts of 10)](#mathematical-model-authoritative-supersedes-the-equation-parts-of-10)
-- [Blood models](#blood-models)
-- [Haematocrit ↔ rheology: clinical ranges, φ-dependent whole-blood viscosity, carrier fluids](#haematocrit--rheology-clinical-ranges--dependent-whole-blood-viscosity-carrier-fluids)
-- [Wu et al. (2015) Two-Fluid Blood Model Closures & Comparison with 2023 COMSOL Settings](#wu-et-al-2015-two-fluid-blood-model-closures--comparison-with-2023-comsol-settings)
-- [Steady 2D two-fluid (Euler–Euler) formulation for the FEniCSx solver (V3 / V4)](#steady-2d-two-fluid-eulereuler-formulation-for-the-fenicsx-solver-v3--v4)
-- [Cell-free layer (CFL) modelling — literature read and V4 closure proposal](#cell-free-layer-cfl-modelling--literature-read-and-v4-closure-proposal)
+Continuum multiphase models: mixture + Phillips migration, Euler–Euler two-fluid with the Wu et al. 2015 closures, the steady FEniCSx formulation, deformability-driven wall lift and the CFL. Reorganised from the former `2-theory.md` (§4–§6, authoritative §5, Wu 2015 transcription, FEniCSx formulation, CFL section).
 
 ---
-
-## Mathematical model (all in star units)
-
-
-Authoritative source: [§2-theory](2-theory.md) (plus [§2-theory](2-theory.md), `17`, `18`, `19`). Every constant
-carries its label: `verified` = original full text read; `secondary` = stated by a paper we read, citing
-another we did not; `recalled` / `TODO: source` = not yet checked against an original. Nothing here is
-invented; open items are marked.
-
-### 1 · Scales and dimensionless groups
-
-Scales: length $h_1$ (inlet height), velocity $U \equiv U_{\mathrm{mean}} = Q/A$ (a syringe pump sets $Q$;
-owner decision 2026-11-24), time $h_1/U$, stress/pressure $\mu_{\mathrm{ref}} U/h_1$ with
-$\mu_{\mathrm{ref}} = \mu_\infty$ (high-shear plateau), viscosity $\mu_\infty$, density $\rho$ (set to 1).
-Starred quantities: $x^* = x/h_1$, $u^* = u/U$, $p^* = p h_1/(\mu_\infty U)$, $\dot\gamma^* = \dot\gamma h_1/U$,
-$\tau^* = \tau h_1/(\mu_\infty U)$.
-
-Physical scale of the reference device (2023 work): $h_1 = 50\,\mu\mathrm{m}$, $U = 0.25\,\mathrm{m/s}$,
-$\rho = 1060\,\mathrm{kg/m^3}$, $\mu_\infty = 3.45\,\mathrm{mPa\cdot s}$ ⇒ $\tau_{\mathrm{ref}} \approx
-17.25\,\mathrm{Pa}$, $\mathrm{Re} \approx 3.8$, $\mathrm{Cu} \approx 1.7\times10^4$. For a Carreau run the
-consistent dimensional mapping is $h = \sqrt{\mathrm{Re}\,\mu_\infty \lambda/(\rho\,\mathrm{Cu})}$,
-$U = \sqrt{\mathrm{Re}\,\mu_\infty\,\mathrm{Cu}/(\rho\lambda)}$, $\tau_{\mathrm{ref}} = \mu_\infty\mathrm{Cu}/\lambda$
-(decision "consistent dimensional mapping", [9-decisions](9-decisions.md)).
-
-| Group | Definition | Meaning | Reference value |
-|---|---|---|---|
-| $\mathrm{Re}$ | $\rho U h_1/\mu_\infty$ | inertia / viscous | 3.79–3.84 at the 2023 scale (plane channel, $H = 50\,\mu$m) |
-| $\mathrm{Cu}$ | $\lambda U/h_1$ | fluid relaxation / flow time | $\approx 1.7\times10^4$ at the 2023 scale ($\lambda = 3.313$ s, `secondary`, Cho & Kensey 1991) |
-| $\beta$ | $\mu_0/\mu_\infty$ | shear-thinning strength | $\approx 16.2$ for the Cho & Kensey fit (`secondary`) |
-| $n$, $a$ | Carreau exponents | shape of the thinning curve | $n = 0.3568$, $a = 2$ (`secondary`) |
-| $\phi$ | haematocrit | RBC volume fraction (M2/M2b/M3) | 0.20–0.50 whole blood; devices run 0.01–0.10 (`verified`, Bernardelli 2025 Table 2 / Table 3) |
-| $a/h_1$ | RBC radius / channel | confinement | $\approx 0.056$ at $h_1 = 50\,\mu$m, MCV 90 fL |
-| $\mathrm{Ca}_{cell}$ | $\mu_p \dot\gamma a / G_s$ | viscous stress / membrane shear modulus | $G_s$ `TODO: source` |
-| $\mathrm{Pe}$ | $U h_1/D_c$ | advection / drug diffusion | $D_c$ (FITC-dextran 40 kDa) `TODO: source` |
-
-Note: a VOF/interface-tension formulation is **not** used — an RBC suspension has no sharp fluid–fluid
-interface; deformability enters through $\mathrm{Ca}_{cell}$, not a surface tension
-([§2-theory](2-theory.md) §3.3 correction).
-
-### 2 · M1 — single-phase generalized-Newtonian flow (the legacy corpus model)
-
-Steady, incompressible, laminar; the RBCs are part of a shear-thinning fluid at fixed $\phi$:
-
-$$\nabla^* \cdot u^* = 0, \qquad
-\mathrm{Re}\, (u^* \cdot \nabla^*) u^* = -\nabla^* p^* + \nabla^* \cdot \left[ 2\,\mu_r(\dot\gamma^*)\, D^* \right],$$
-
-with $D^* = \tfrac12(\nabla^* u^* + \nabla^* u^{*T})$, $\dot\gamma^* = \sqrt{2\,D^*:D^*}$ and the
-Carreau–Yasuda ratio
-
-$$\mu_r(\dot\gamma^*) = 1 + (\beta - 1)\,\left[1 + (\mathrm{Cu}\,\dot\gamma^*)^{a}\right]^{(n-1)/a}.$$
-
-(The stored corpus pressure is viscous-scaled, $p^* = \mathrm{Re}\,p_{OF}$; the balance above is the correct
-star form — the $1/\mathrm{Re}$ multiplies the whole viscous+pressure gradient, see the T9 flag in
-(internal planning notes).)
-
-- Viscosity models available: Newtonian ($\mu_r = 1$); Carreau–Yasuda (above; dimensional Cho & Kensey 1991
-  fit: $\mu_0 = 0.056$ Pa·s, $\mu_\infty = 0.00345$ Pa·s, $\lambda = 3.313$ s, $n = 0.3568$, $a = 2$ —
-  `secondary`); Casson and Quemada (Hct-aware) are specified in [§2-theory](2-theory.md) §2.2 with `TODO: source`
-  for the fits.
-- Boundary conditions: inlet fully developed (parabolic $u^* = 6y^*(1-y^*)$ for Newtonian; uniform
-  $u^* = 1$ for Carreau, as generated); walls no-slip; outlet $p^* = 0$, zero gradient; 2D `empty` planes.
-- Analytic reference (validation): plane Poiseuille $u^*(y^*) = 6 y^*(1-y^*)$ on $y^* \in [0,1]$,
-  $\tau^*_{wall} = 6/Re$ (Newtonian), $u^*_{max} = 1.5$; in dimensional terms $\tau_{wall} = 6\mu U/H$
-  (≈ 105 Pa at the 2023 scale; ≈ 140 Pa in a 50 µm tube).
-
-### 3 · Post-processing metrics (same for all models; window and dose are computed per run)
-
-**Shear-stress field:** $\tau^* = \mu_r(\dot\gamma^*)\,\dot\gamma^*$ from the solved field.
-
-**Shear windows (screening statistics).** The 2023 window $[\tau_{lo}, \tau_{hi}] = [30, 60]$ Pa maps to
-star units per run as $\tau^*_{lo,hi} = [30,60]\,h_1/(\mu_\infty U)$ (≈ [1.74, 3.48] at the 2023 scale).
-Candidate variants from the assumption register ([§4-validation](4-validation.md)): W1 = 30–60 Pa, W2 = 15–45 Pa (Amar 2026
-thresholds, `secondary`), W3 = 1–7 Pa physiological wall shear (negative control). The flux-weighted window
-fraction is
-
-$$f_{window} = \frac{\int_{\tau^*_{lo} \le \tau^* \le \tau^*_{hi}} \phi\, u_n\, dA}{\int \phi\, u_n\, dA}$$
-
-(φ uniform cancels in M1 → fraction of the flow rate; in multiphase models weight by the RBC flux φ·w).
-
-**Time-aware dose (decision criterion).** Pore opening needs *time* above a threshold, so one-sided gates
-are also computed along RBC paths: exposure $t^*_{pore}$ above $\tau^*_{lo}$ (15 or 30 Pa), loaded fraction
-$f_{load}$, and excess dose $J^* = \int \max(0, \tau^* - \tau^*_{lo})\, dt^*$. A per-design effective upper
-bound $\tau_{hi,eff}$ is derived from $HI(\tau, t_{exp}) = HI_{lim}$ instead of assuming a static cap
-(`HI_{lim}` `TODO: source`).
-
-**Lagrangian exposure:** along a streamline / particle path, $t_{exp} = \int ds/|u|$ over the part of the
-path inside the window.
-
-**Hemolysis index (dose × time).** Giersiepen power law (constants `secondary`, [§4-validation](4-validation.md) row 6):
-
-$$HI(\%) = C\,\tau^{\alpha}\, t^{\beta}, \qquad C = 3.62\times10^{-5},\ \alpha = 2.416,\ \beta = 0.785$$
-
-($C = 3.62\times10^{-7}$ if HI is a fraction; τ in Pa, t in s; fit range τ = 120–535 Pa, t = 14–700 ms —
-an extrapolation flag for our 0.18 s transits). Eulerian form (Garon & Farinas 2004, `secondary`): transport
-the linearised damage $D_I = HI^{1/\beta}$,
-
-$$u \cdot \nabla D_I = (C\,\tau^{\alpha})^{1/\beta}, \qquad
-HI = C\, (\mu_c U/h_1)^{\alpha} (h_1/U)^{\beta}\,(D_I^*)^\beta .$$
-
-Sanity checks (from [§4-validation](4-validation.md)): Bernardelli's 49.7 Pa × 0.18 s gives HI ≈ 0.12 %; 45 Pa reaches 0.5 %
-only after ≈ 1.5 s ($t \propto \tau^{-3.08}$); at fixed geometry $HI \propto U^{\alpha-\beta} = U^{1.63}$
-(Newtonian) — a falsifiable corpus check.
-
-**Encapsulation index (2023 Eq. 1, with caveats).** As defined by Piergiovanni et al. 2020 (Eq. 1), transcribed
-in the Nalla & Gereige 2023 report (p. 3):
-
-$$I_{encap} = \frac{v \cdot \tau \cdot \phi}{v_{max} \cdot \tau_{max} \cdot \phi_{max}}.$$
-
-Caveats ([§2-theory](2-theory.md) §4.5, [9-decisions](9-decisions.md)): (i) whether $v = |u|$; (ii) whether the maxima are per-case
-or fixed references — if per-case, $I$ ranks only within one case and cannot compare geometries, so the
-surrogate targets are the τ-statistics above unless fixed reference maxima are stated. Provisional decision:
-maxima taken on the developed inlet channel, where the Poiseuille peak is exactly $2/(3\sqrt3) \approx 0.385$,
-matching the 2023 range $0.2 < I < 0.4$. `TODO: verify against Piergiovanni 2020`.
 
 ### 4 · M2 / M2b — continuum multiphase (RBCs as a volume fraction)
 
@@ -171,13 +47,14 @@ RBC diameter $a = 8\,\mu$m. Stock OpenFOAM ESI v2306 `multiphaseEulerFoam` has n
 viscosity; `reactingTwoPhaseEulerFoam` adds lift models whose low-$Re_p$ limit (`LegendreMagnaudet`) reduces
 analytically to the Saffman $\dot\gamma^{1/2}$ scaling with prefactor $6\times2.255/\pi^2 = 1.3709$
 (between Wu's printed 0.7711 and rigid-sphere Saffman 3.0844) — verified in the v2306 source
-([§2-theory](2-theory.md) §6).
+([models](README.md) §6).
+---
 
 ### 5 · Deformability-driven wall lift (what sustains the CFL)
 
 Steady two-fluid solutions with drag + slip-based Saffman lift converge with only ~1 % wall depletion — the
 CFL is **not sustained** by slip lift, because RBCs barely slip. The owner's 2023 COMSOL time-dependent runs
-showed the same: the CFL was visible in early snapshots and disappeared later ([§6-comsol-2023](6-comsol-2023.md)). Physical
+showed the same: the CFL was visible in early snapshots and disappeared later ([2023 study](../comsol-2023.md)). Physical
 chips keep a CFL (Gracka et al. 2022: 5 / 35 µm at Ht 5 %, `verified`; Bernardelli 2025 discussion). The
 mechanism is **deformability-induced lateral migration**: Abkarian & Viallat 2005 (Biophys J 89:1055,
 PMC1366591, read in full → `verified`) measured a viscous lift on tank-treading vesicles near a wall,
@@ -188,279 +65,24 @@ $$F_l = \eta\,\dot\gamma\, R^3 f(\nu)/h$$
 RBCs at $\nu = 0.7$ per the authors' extrapolation; 31–155 pN at wall stress 0.2–1 Pa for R = 3 µm,
 h = 350 nm). Per unit volume on the RBC phase this gives the V4 wall-lift closure
 $f_{wl} = C_A \phi \mu_c \dot\gamma / y_{gap}\,\mathbf{n}_w$ with $C_A = 3f(\nu)/(4\pi) \approx 0.48$
-([§2-theory](2-theory.md)). Combined with the Phillips counter-flux, the 1D steady wall balance predicts a CFL
+([models](README.md)). Combined with the Phillips counter-flux, the 1D steady wall balance predicts a CFL
 thickness $\delta = (C_L/K_c)\, a/\phi_\infty$ — independent of flow rate (matches Sezer 2026 §3.2 and
 Bernardelli's flat loading 30→50 µL/min) and $\propto 1/\phi$ (wider at low Ht: matches Fedosov 2010,
 `verified`, and Zhao/Gracka). Validation targets: Gracka A/B (5 / 35 µm), Fedosov trends, Zhao depletion;
 gate = the CFL persists at steady state.
+---
 
 ### 6 · Pseudo-time stationary strategy
 
 The Euler–Euler solvers exist as time-marching (PIMPLE) codes; steady targets are reached by marching in
-pseudo-time. COMSOL's documented recipe (software documentation, [§2-theory](2-theory.md) §5): add
+pseudo-time. COMSOL's documented recipe (software documentation, [models](README.md) §5): add
 $\rho(u - u_{nojac})/\Delta\tilde t$ per nonlinear iteration with a local $\Delta\tilde t = CFL_{loc}\,h/|u|$
 and the CFL schedule $CFL_{loc}(k) = 1.3^{\min(k,9)} + [k>20]\,9\,1.3^{\min(k-20,9)} +
 [k>40]\,90\,1.3^{\min(k-40,9)}$, plus damped Newton. Our production variant is an own **steady** FEniCSx
-two-fluid solver (Taylor–Hood P2/P1, monolithic Newton with continuation in φ and Re) — [§2-theory](2-theory.md);
+two-fluid solver (Taylor–Hood P2/P1, monolithic Newton with continuation in φ and Re) — [models](README.md);
 OpenFOAM Euler–Euler is used for gates and cross-checks. Steady-state stop rule for the time-marching runs:
 relative change of $\Delta p^*$, $x_r$, near-wall φ and CFL thickness < 1e-4 over the last 10 % of iterations
-(decision 2026-11-24, [9-decisions](9-decisions.md)).
-
----
-
-## Nondimensionalization + multiphase math model (tutor mode)
-
-
-> **Superseded 2026-11-24 by [`11-math-model.md`](11-math-model.md).** The scales (§1) still hold; the VOF/interFoam
-> multiphase model and the Ca ≈ 88 interpretation below are wrong for blood — see 11 §3.3.
-
-Goal: write the governing equations **without units**, so one simulation covers a whole family of
-physical cases (this is what makes a parameterized surrogate meaningful — same trick as the
-parameterized PINN over aspect ratio h in `pinn/`).
-
-### 1. Choose scales (the tutor step most people skip)
-
-Pick scales from the *problem*, not from convenience:
-
-| Quantity | Scale | Why |
-|---|---|---|
-| length | `H` = channel height (50 µm straight / 100 µm after expansion) | the geometry that sets shear |
-| velocity | `Umax` = peak inlet velocity (2023 case: 0.25 m/s) | sets the shear rate γ̇ ~ Umax/H |
-| time | `H / Umax` | advective time |
-| pressure & stress | `μ Umax / H` (viscous scale) | balances the viscous term |
-| viscosity | `μ` = plasma viscosity (~1.2 mPa·s; 2023 used 3.5 mPa·s whole-blood) | — |
-
-Dimensionless variables: `x* = x/H`, `u* = u/Umax`, `t* = t Umax/H`, `p* = p H/(μ Umax)`,
-`γ̇* = γ̇ H/Umax`.
-
-### 2. Dimensionless numbers for the 2023 case (compute once, reuse forever)
-
-With H = 50 µm, Umax = 0.25 m/s, μ = 3.5 mPa·s, ρ = 1060 kg/m³, σ ≈ 1e-5 N/m (RBC membrane):
-
-- **Re** = ρ Umax H / μ = 1060·0.25·50e-6 / 3.5e-3 ≈ **3.8** → laminar, inertia small but present (matches the V3 `Re_in = 3.75` in the old FEM validation). This is why Stokes/PINN worked and why OpenFOAM laminar is safe.
-- **Ca** (capillary) = μ Umax / σ ≈ 3.5e-3·0.25/1e-5 ≈ **88** → interface barely deforms; cells behave nearly rigid at this scale. Fine for MVP; note it in limitations.
-- **We** = ρ Umax² H / σ = Re·Ca ≈ 330.
-- **Carreau/Quemada relaxation**: λ* = λ Umax/H (dimensionless relaxation). For blood λ ~ 1–10 s → λ* ~ 5–50: strongly non-Newtonian in the high-shear zone near walls, Newtonian in the core.
-- **Hematocrit φ** enters through the Quemada/Carreau relative viscosity μ_r(γ̇*, φ) — already dimensionless.
-
-### 3. Dimensionless governing equations
-
-Single phase (momentum, with viscous pressure scaling):
-
-```
-Re (∂u*/∂t* + u*·∇*u*) = -∇*p* + ∇*·(μ_r(γ̇*,φ) (∇*u* + ∇*u*ᵀ)) + (1/We) κ* ∇*α      (only in multiphase)
-∇*·u* = 0
-```
-
-At Re ≈ 3.8 the left side is small → quasi-Stokes; OpenFOAM still solves the full NS, which is fine.
-
-Multiphase — **two-phase incompressible VOF** (OpenFOAM `interFoam`), phase fraction α ∈ [0,1]
-(α=1 cell/RBC phase, α=0 plasma):
-
-```
-∂α/∂t* + ∇*·(α u*) = 0                      (advection of the interface; MULES keeps α bounded)
-ρ(α) = α ρ_cell + (1-α) ρ_plasma               (one-fluid density/viscosity mixing)
-μ(α)  = α μ_cell + (1-α) μ_plasma(γ̇*,φ)
-momentum: Re(...) = -∇*p* + ∇*·(μ(α)(∇*u*+∇*u*ᵀ)) + (1/We) κ* ∇*α
-```
-
-Surface tension enters as `σ κ ∇α` with κ = -∇·(∇α/|∇α|) the interface curvature; in viscous
-scaling it is multiplied by **Ca**, in inertial scaling by **1/We** — same physics, two gauges.
-
-Drug loading (the encapsulation index I): advection–diffusion of a scalar c on the cell phase with a
-shear-gated source, e.g. `∂c/∂t* + ∇*·(c u*) = Pe⁻¹ ∇*²c + S(γ̇*, α)` — added in P2 once the flow
-field is validated.
-
-### 4. What this buys you
-
-- One OpenFOAM case in `*`-units covers all geometrically similar channels — the campaign is over
-  **dimensionless parameters** (h = H/L, expansion ratio, φ, λ*, Ca), not physical units.
-- The parameterized PINN already speaks the same language (h is its parameter).
-- Validation targets stay physical: reattachment 224 µm at Re_in = 3.75 (2023 COMSOL), max
-  encapsulation at 0.56R — compare in `*`-units by multiplying back by H.
-
-### 5. Numerical requirements (from the equations)
-
-- Mesh: Δx* ≈ 1/50 (i.e. Δx = H/50) near walls where γ̇ is largest; graded away from walls.
-- Time step (VOF/MULES): CFL = Umax Δt/Δx ≤ 0.5 → Δt* = 0.5 Δx*.
-- `interFoam` needs `fvSchemes` with `div(phi,alpha)` MULES + `interfaceCompression`; `fvSolution`
-  with PIMPLE nOuterCorrectors ≥ 2.
-
----
-
-## Mathematical model (authoritative; supersedes the equation parts of 10)
-
-
-Status: **DRAFT v2, 2026-11-24 — reviewed by the team + the team + the team; fixes applied** (see (internal planning notes)).
-Constant labels: `verified: <paper, Table/Eq/p.>` (checked against the original PDF in `knowledge/papers/pdf/`),
-`secondary: <citing paper>`, or `TODO: verify` (recalled value, no original in the repo yet).
-Rule: every constant has a source from `knowledge/` or is marked `TODO: verify` / `TODO: source`. Nothing invented.
-
-Scope: Stage A (device), 2D first. Three model families, compared on the same geometries:
-
-| ID | Model | RBCs treated as | Solver (OpenFOAM ESI unless noted) | When |
-|---|---|---|---|---|
-| **M1** | Single-phase non-Newtonian (generalized Newtonian) | part of a shear-thinning fluid | `simpleFoam` + `BirdCarreau` / `Casson` | Wed–Thu (Saturday plan) |
-| **M2** | Continuum **multiphase**: mixture (Hct transport + migration) | a continuum volume fraction φ | `driftFluxFoam`-style mixture **or** custom φ-equation (see §5.3) | after Saturday |
-| **M2b** | Continuum multiphase: Euler–Euler two-fluid | a second interpenetrating fluid | `multiphaseEulerFoam` | comparison, optional |
-| **M3** | **Particulate** (not continuum) | discrete rigid spheres (M3a) or deformable cells (M3b) | `DPMFoam`/`MPPICFoam` (M3a); HemoCell LBM-IBM (M3b, L3) | comparison, later |
-
----
-
-### 1. Geometry and notation
-
-- **G1 straight channel**: height H, length L (L/H ≤ 20), wall at y = 0 and y = H.
-- **G2 sudden expansion**: inlet height h₁ = 50 µm → outlet height h₂ = 100 µm (expansion ratio E = h₂/h₁ = 2), step at x = 0.
-
-| Symbol | Meaning | Unit |
-|---|---|---|
-| **u** = (u, v) | velocity | m/s |
-| p | pressure | Pa |
-| ρ | density | kg/m³ |
-| μ, ν = μ/ρ | dynamic / kinematic viscosity | Pa·s, m²/s |
-| **D** = ½(∇**u** + ∇**u**ᵀ) | strain-rate tensor | 1/s |
-| γ̇ = √(2 **D**:**D**) | shear rate (scalar) | 1/s |
-| τ = μ(γ̇) γ̇ | scalar shear stress | Pa |
-| φ | haematocrit (RBC volume fraction) | – |
-| a | RBC equivalent radius, a = (3·MCV / 4π)^(1/3) | m |
-
-Note: OpenFOAM `simpleFoam` works with **kinematic** p/ρ and ν. Always divide by ρ when entering viscosities.
-
----
-
-### 2. M1 — single-phase non-Newtonian flow
-
-#### 2.1 Governing equations (steady, incompressible, laminar)
-```
-∇·u = 0
-ρ (u·∇)u = −∇p + ∇·[ 2 μ(γ̇) D ]
-```
-The fluid is **generalized Newtonian**: stress is still 2μD, but μ depends on the local shear rate γ̇.
-No viscoelasticity, no Hct variation (φ fixed ≈ 0.45 inside the fit).
-
-#### 2.2 Viscosity models
-| Model | μ(γ̇) | Parameters | Source | OpenFOAM keyword |
-|---|---|---|---|---|
-| Newtonian (baseline) | μ = const | μ = 3.5 mPa·s (whole blood, used in 2023) | 2023 project (`01-background`) | `Newtonian` |
-| **Carreau–Yasuda** | μ∞ + (μ₀ − μ∞)[1 + (λγ̇)^a]^((n−1)/a) | μ₀ = 0.056 Pa·s, μ∞ = 0.00345 Pa·s, λ = 3.313 s, n = 0.3568, a = 2 | Cho & Kensey 1991 — `TODO: verify` | `BirdCarreau` (k = λ, a) |
-| Casson | √τ = √τ_y + √(μ_c γ̇) (regularized) | τ_y, μ_c | `TODO: source` | `Casson` |
-| Quemada (Hct-aware) | μ_p (1 − ½ k(γ̇) φ)^−2 | k₀, k∞, γ_c (fitted vs φ) | `TODO: source the fits` | custom (codedFunctionObject / library) |
-
-OpenFOAM `BirdCarreau` takes **kinematic** values. Dimensional (ρ = 1060 kg/m³): `nu0 = 5.283e-5`, `nuInf = 3.255e-6` m²/s,
-`k = 3.313` s, `n = 0.3568`, `a = 2`. In star units (ρ* = 1, length H, velocity U): ν* = μ/(μ_ref · Re), i.e.
-`nu0* = (μ₀/μ_ref)/Re`, `nuInf* = (μ∞/μ_ref)/Re`, `k* = Cu`.
-
-Why Carreau first: it has two Newtonian plateaus (μ₀ at low shear, μ∞ at high shear), so it never blows up
-at γ̇ → 0 (centre line) like a pure power law does. In our channels γ̇ near the wall is ~10⁴ s⁻¹ (§4.3),
-so the wall region is essentially at μ∞; non-Newtonian effects show up in the **low-shear core**
-and in the **recirculation zone** of G2.
-
-#### 2.3 Boundary conditions (both geometries)
-| Boundary | u | p |
-|---|---|---|
-| inlet | fully developed profile (G1 analytic) or uniform U_in | zeroGradient |
-| wall | no-slip, u = 0 | zeroGradient |
-| outlet | zeroGradient | fixed p = 0 |
-| front/back (2D) | `empty` | `empty` |
-
-#### 2.4 Analytic reference: plane Poiseuille (Newtonian) — validation of G1
-Fully developed flow, u = u(y), v = 0, constant pressure gradient G = −dp/dx:
-```
-μ d²u/dy² = −G,  u(0) = u(H) = 0
-⇒ u(y) = (G / 2μ) · y (H − y)
-u_max = G H² / (8μ)  at y = H/2
-U_mean = (2/3) u_max
-τ_wall = G H / 2 = 6 μ U_mean / H
-γ̇(y) = |du/dy| = (G/μ)|H/2 − y|   (0 at centre, max at the wall)
-```
-Validation target: CFD centre-line u at the outlet within 2 % of u_max ((internal planning notes), P1).
-For Carreau there is no closed form; validate with the ODE solved by shooting (1D, Python) — `TODO: owner writes`.
-
----
-
-### 3. Nondimensionalization (applies to M1–M3)
-
-#### 3.1 Scales (from the problem)
-| Quantity | Scale |
-|---|---|
-| length | H (G1) or h₁ (G2) |
-| velocity | **U ≡ U_mean = Q/A** (decision 2026-11-24; a syringe pump sets Q). The 2023 "inlet velocity 0.25 m/s" is treated as the mean: Re 3.37 fits U_mean = 0.25 m/s with μ/ρ ≈ 3.7e-6 m²/s; if 0.25 m/s were u_max, Re ≈ 1.9. Not proven from the deck. |
-| time | H/U |
-| pressure, stress | μ_ref U / H (viscous scaling, correct at Re ~ 1) |
-| viscosity | μ_ref = μ∞ (high-shear plateau) |
-
-x* = x/H, u* = u/U, p* = pH/(μ_ref U), γ̇* = γ̇H/U, μ_r = μ/μ_ref.
-
-#### 3.2 Dimensionless equations (M1)
-```
-∇*·u* = 0
-Re (u*·∇*) u* = −∇*p* + ∇*·[ 2 μ_r(γ̇*) D* ]
-μ_r(γ̇*) = μ∞/μ_ref + (μ₀ − μ∞)/μ_ref · [1 + (Cu γ̇*)^a]^((n−1)/a)
-```
-
-#### 3.3 Dimensionless groups
-| Group | Definition | Meaning | 2023 value (H = 50 µm, U = 0.25 m/s, ρ = 1060, μ = 3.5 mPa·s) |
-|---|---|---|---|
-| **Re** | ρ U H / μ_ref | inertia / viscous | 3.79 with μ = 3.5 mPa·s (3.84 with μ_ref = μ∞), plane channel, based on H. The 2023 value 3.37 is for a **circular tube**, D = 50 µm, with the COMSOL mixture viscosity — not directly comparable |
-| **Cu** (Carreau number) | λ U / H | fluid relaxation time / flow time | 3.313 · 0.25 / 50e-6 ≈ 1.7·10⁴ ⇒ strongly shear-thinned everywhere except γ̇ ≲ 1/λ ≈ 0.3 s⁻¹ |
-| μ₀/μ∞ | viscosity ratio | strength of shear thinning | 0.056/0.00345 ≈ 16 |
-| n, a | Carreau exponents | shape | 0.3568, 2 |
-| **φ** | haematocrit | already dimensionless | 0.20–0.50 |
-| a/H | confinement | cell size / channel | a ≈ 2.8 µm (MCV 90 fL) → a/H ≈ 0.056 |
-| **Ca_cell** | μ_p γ̇ a / G_s | viscous stress / membrane elasticity (RBC deformation) | G_s = membrane shear modulus `TODO: source (literature ~ µN/m)` |
-| **Pe** | U H / D_c | advection / diffusion of drug | D_c for FITC-dextran 40 kDa `TODO: source` |
-
-**Correction to `10-nondimensionalization.md`:** it used a VOF surface tension σ ≈ 1e-5 N/m and concluded
-"Ca ≈ 88 → interface barely deforms". That is reversed (large Ca = viscous forces dominate = *large* deformation),
-and an RBC suspension has no sharp fluid–fluid interface, so VOF/`interFoam` and σ are **not** the right
-multiphase model. RBC deformability is described by Ca_cell with the membrane shear modulus, not σ.
-Multiphase is handled by the mixture/Euler–Euler models in §5.
-
-What the groups tell you: at Re ≈ 4 inertia is small but non-zero (G2 recirculation exists because of it — at
-Re → 0 the expansion would not separate). So the campaign parameters are **(Re, E, φ, Cu, L/H)**, not physical units.
-
----
-
-### 4. Derived quantities (post-processing; same for all models)
-
-#### 4.1 Shear stress field
-τ(x) = μ(γ̇) γ̇ — computed from the solved field (OpenFOAM `wallShearStress` for walls; a `codedFunctionObject`
-or Python post-processing for the interior).
-
-#### 4.2 Exposure time along a streamline / RBC path
-t_exp = ∫ ds / |u| over the part of the path where τ is inside the shear window [τ_lo, τ_hi] = [30, 60] Pa
-(2023 project, `01-background`). Paths from streamline tracing (M1, M2) or particle tracks (M3).
-
-#### 4.3 Order of magnitude check (G1, Newtonian)
-Plane channel: τ_wall = 6 μ U_mean / H. With μ = 3.5 mPa·s, U_mean = 0.25 m/s, H = 50 µm: τ_wall ≈ 105 Pa,
-γ̇_wall ≈ 3·10⁴ s⁻¹. Circular tube (the 2023 geometry): τ_wall = 8 μ U_mean / D ≈ 140 Pa for D = 50 µm.
-Either way the wall exceeds the 30–60 Pa window.
-
-In fully developed flow the momentum balance gives τ linear from 0 at the centre to τ_wall at the wall, **for any
-generalized-Newtonian μ(γ̇)** (τ = G·|y − H/2| in the channel, τ = τ_wall·r/R in the tube). So the window sits at
-|y − H/2|/(H/2) (or r/R) between 30/τ_wall and 60/τ_wall. In G1 the rheology changes τ(y) only through G at fixed Q.
-
-The 2023 optimum at ≈ 0.56–0.6R is **not** evidence about the window or the velocity: with φ uniform, Eq. 1 gives
-I ∝ v·τ ∝ (1 − r²)·r, which peaks at r = R/√3 ≈ 0.577R at any flow rate.
-
-#### 4.4 Hemolysis (power law)
-```
-HI(%) = C · τ^α · t^β,   C = 3.62e-5, α = 2.416, β = 0.785   (Giersiepen et al. 1990, `TODO: verify`)
-```
-Accumulated along paths (Lagrangian) or, in Eulerian form, via a transported linear damage variable
-D_I = HI^(1/β): u·∇D_I = (C τ^α)^(1/β) (Garon & Farinas 2004 form — `TODO: source/verify`).
-Units: HI in **%**, τ in Pa, t in s. If HI is used as a fraction, C = 3.62e-7.
-
-#### 4.5 Encapsulation index I
-```
-I_encap = (v · τ · φ) / (v_max · τ_max · φ_max)        (Eq. 1)
-```
-Source: Eq. 1 of Piergiovanni et al. 2020 as reproduced in `knowledge/papers/pdf/nalla-gereige-2023-report.pdf`, p. 3
-(image). `TODO: verify against Piergiovanni 2020`: (i) is v = |u|? (ii) are the maxima taken per case (over that
-cross-section/domain) or fixed reference values? If per case, I is relative within one case and **cannot rank
-different geometries or flow rates** — the surrogate must then use fixed reference maxima (state them) or the
-τ-statistics. Until resolved, the surrogate targets are τ-statistics (frac_window, mean t_exp, HI), not I.
-
+(decision 2026-11-24, [9-decisions](../decisions.md)).
 ---
 
 ### 5. M2 — continuum multiphase (RBCs as a volume fraction)
@@ -478,7 +100,7 @@ Mixture velocity **u**_m, RBC fraction φ, plasma fraction 1 − φ:
 #### 5.2 Shear-induced migration flux (Phillips et al. 1992)
 ```
 N = − K_c a² φ ∇(γ̇ φ) − K_μ a² φ² γ̇ ∇(ln μ_m)
-K_c ≈ 0.41, K_μ ≈ 0.62   (`TODO: verify constants`, [§2-theory](2-theory.md))
+K_c ≈ 0.41, K_μ ≈ 0.62   (`TODO: verify constants`, [models](README.md))
 ```
 Term 1: cells move from high to low collision frequency (γ̇φ) → away from the wall.
 Term 2: cells move down viscosity gradients.
@@ -488,7 +110,7 @@ because the high-shear wall zone is depleted of cells.
 Closure and boundary conditions:
 - **Walls:** N·n = 0 (no RBC flux through the wall). **Inlet:** φ = φ_in(y) — state whether uniform or pre-developed.
 - **Viscosity term:** Phillips used μ(φ) only. Here ∇ln μ_m = (∂ln μ_m/∂φ) ∇φ (φ-part only, γ̇-dependence excluded) —
-  decision to log in [9-decisions](9-decisions.md).
+  decision to log in [9-decisions](../decisions.md).
 - **Centreline:** γ̇ = 0 there, so the steady balance drives φ → φ_max on the centreline. Regularize
   γ̇_ε = √(γ̇² + ε²) (or use a nonlocal shear rate) and cap φ ≤ φ_max (`TODO: source φ_max for RBCs`).
 - **Nondimensional form** (N* = N·H²/(U a²)): ∂φ/∂t* + u*·∇*φ = −(a/H)² ∇*·N*, with (a/H)² ≈ 3.1·10⁻³.
@@ -516,237 +138,6 @@ Two continuity + two momentum equations (plasma p, RBC c), coupled by interphase
 −φ_k∇p is the standard shared-pressure form (as in `multiphaseEulerFoam`); no separate interfacial-pressure term needed.
 Used by Wu et al. 2015 (OpenFOAM benchmark) and the 2026 sudden-expansion EE study (`02-literature`).
 Closures (drag law, RBC-phase viscosity) `TODO: source from those papers`.
-
----
-
-### 6. M3 — particulate RBCs (not continuum) — comparison model
-
-#### 6.1 M3a: Euler–Lagrange rigid spheres (`DPMFoam`)
-Fluid = plasma (Newtonian μ_p ≈ 1.2 mPa·s, `04-blood-models`). Each RBC = sphere radius a, mass m:
-```
-m dv_i/dt = F_drag + F_lift + F_pressure + F_collision,   F_drag = 6π μ_p a (u − v_i) · f(Re_p, φ)
-dx_i/dt = v_i
-```
-Limits (state them in the report): rigid, spherical, valid for **dilute** suspensions — run at low φ (≤ 0.1)
-or treat as qualitative at φ = 0.45. Value: gives per-cell shear-dose histories (like flow cytometry) directly.
-Mesh limit: `DPMFoam` is point-particle — the fluid cells must be several times the particle diameter
-(d = 2a ≈ 5.6 µm), which leaves only a few cells across H = 50 µm. The flow is then under-resolved, so M3a is
-**qualitative** at this scale. Near-wall lubrication is not modelled.
-
-#### 6.2 M3b: deformable cell-resolved (HemoCell, LBM + immersed boundary) — L3
-Membrane with shear modulus G_s and bending modulus k_b (`TODO: source`); resolves CFL formation from first principles.
-Hours per run; used only to calibrate migration constants and shear thresholds (`05-model-hierarchy`, L3).
-
-#### 6.3 Comparison protocol (M1 vs M2 vs M3)
-Same geometry (G1 then G2), same flow rate, same φ where valid. Compare:
-1. velocity profile u(y) at x = L/2 (relative L2 difference),
-2. haematocrit profile φ(y) and **cell-free-layer thickness** (M2, M3 only),
-3. flux-weighted fraction of RBCs in the window and exposure-time distribution:
-   f_window = ∫_{30 ≤ τ ≤ 60 Pa} φ u dA / ∫ φ u dA   (M1: φ uniform cancels → fraction of the flow rate;
-   M3: fraction of particles crossing the section inside the window),
-4. hemolysis index,
-5. cost (CPU-hours per case).
-Hypothesis (may fail — see the §5.2 limitation): M1 overestimates cells at the wall → overestimates both
-encapsulation and hemolysis; M2 corrects that cheaply; M3 confirms M2's CFL.
-
----
-
-### 7. Surrogates in math form
-
-#### 7.1 Parameterized PINN (extends `pinn/microchannel.py`)
-M1 network u_θ(x*, y*; Re, Cu) → (u*, v*, p*). φ becomes an input only when μ_r = μ_r(γ̇*, φ) (Quemada, M2);
-in M1, μ_r has no φ, so a φ input would be ignored by the physics loss. Loss:
-```
-L(θ) = w_pde ‖R_mom‖² + w_div ‖∇*·u*‖² + w_bc ‖u* − u*_bc‖²_∂Ω + w_data ‖u* − u*_CFD‖²_sparse
-R_mom = Re (u*·∇*)u* + ∇*p* − ∇*·[2 μ_r(γ̇*) D*]
-```
-Evaluated at random collocation points; the parameters (Re, Cu) — plus φ for M2 — are network inputs so one
-training covers a family.
-
-#### 7.2 Data-driven surrogate (Friday)
-Map 𝒢: (Re, E, φ, Cu, L/H) → { scalars: Δp*, x_r/h₁ (reattachment), frac_window, mean t_exp*, HI }
-or → fields (u*, v*, τ*) on a fixed grid. Models: MLP/GP (scalars) → DeepONet/FNO (fields), metric: relative L2 on a held-out set.
-
----
-
-### 8. Open items (blockers before data generation)
-1. ~~Encapsulation index Eq. 1 — transcribe.~~ Transcribed (§4.5) from the 2023 report; still check v and the
-   maxima definitions against Piergiovanni 2020.
-2. ~~2023 inlet velocity: mean or max?~~ Decided: U ≡ U_mean = Q/A (§3.1). Log in [9-decisions](9-decisions.md).
-3. Verify Carreau (Cho & Kensey 1991), Giersiepen 1990, Phillips 1992, Garon & Farinas 2004 against the originals
-   (no original PDFs in the repo yet — values are recalled/secondary).
-4. Quemada fits vs φ; RBC/plasma densities; G_s; drug diffusivity; φ_max for RBCs.
-5. Decide M2 implementation route (§5.3) and log it.
-6. G1 for comparison with 2023: plane channel vs axisymmetric wedge (2023 used a circular tube).
-7. M2 CFL realism: Phillips lacks deformability wall lift (§5.2) — source and add a wall-lift term if needed.
-
----
-
-## Blood models
-
-
-### Patient blood vector (input)
-| Symbol | Meaning | Typical range | Used for |
-|---|---|---|---|
-| Hct (φ) | Haematocrit | 0.20–0.50 (device suspensions may be lower) | Mixture volume fraction, viscosity |
-| μp | Plasma viscosity | ~1.1–1.6 mPa·s | Plasma (Newtonian) phase |
-| Alb | Albumin | `TODO: range + effect from 2025 follow-up` | Loading-rate correction |
-| EI | RBC elongation index (ektacytometry) | `TODO: source` | Scales pore-opening and hemolysis thresholds |
-| MCV | Mean cell volume | ~80–100 fL | RBC radius a in migration model |
-| Fib | Fibrinogen (optional) | `TODO` | Aggregation / low-shear viscosity |
-
-All patient vectors are **synthetic**, sampled from published ranges. No real patient data.
-
-### Rheology (choose one per study; record in DECISIONS.md)
-- **Carreau–Yasuda:** μ(γ̇) = μ∞ + (μ0 − μ∞)[1 + (λγ̇)^a]^((n−1)/a).
-  Common whole-blood Carreau fit (a = 2): μ0 = 0.056 Pa·s, μ∞ = 0.00345 Pa·s, λ = 3.313 s, n = 0.3568
-  (Cho & Kensey 1991 — `TODO: verify values against the original paper`). Fixed Hct ≈ 0.45, so it must be made
-  Hct-dependent for patient inputs.
-- **Quemada (Hct-aware, preferred for patient inputs):** μ = μp (1 − ½ k φ)^−2,
-  k(γ̇) = (k0 + k∞ (γ̇/γc)^½) / (1 + (γ̇/γc)^½), with k0, k∞, γc fitted vs φ. `TODO: source the fits.`
-
-### Haematocrit transport with shear-induced migration (Phillips et al. 1992)
-∂φ/∂t + u·∇φ = −∇·N, with
-N = −Kc a² φ ∇(γ̇ φ) − Kμ a² φ² γ̇ ∇(ln μ), Kc ≈ 0.41, Kμ ≈ 0.62 (`TODO: verify constants`).
-Produces the cell-free layer and the tubular pinch ring.
-
-### Damage and encapsulation
-- **Hemolysis (power law):** HI(%) = C τ^α t^β (Giersiepen et al. 1990: C = 3.62e-5, α = 2.416, β = 0.785;
-  `TODO: verify`). Accumulate along RBC paths (MC-1) or as a transported scalar.
-- **Encapsulation index I:** Piergiovanni 2020, Eq. 1. `TODO: transcribe exactly; do not approximate.`
-- **Shear window:** 30–60 Pa (2023 project, from literature) — scale with EI once calibrated (L3).
-
----
-
-## Haematocrit ↔ rheology: clinical ranges, φ-dependent whole-blood viscosity, carrier fluids
-
-
-Written 2026-11-24. Labels follow [§4-validation](4-validation.md):
-`verified` = the original full text (or its PDF/HTML) was read and the number seen there; `secondary` = a paper we
-read states it and cites a source we did not read; `abstract` = abstract only; `derived` = computed here from
-`verified` inputs by code in this repo (the formula is ours, the inputs are sourced); `TODO` = no source yet.
-
-Purpose: give the paired corpus (V1 `N`, V2 `GN`) a defensible μ_eff(φ) and a φ-dependent shear-thinning law, and
-fix the carrier-fluid viscosity as a run parameter (CORPUS_PLAN §6.3, [§4-validation](4-validation.md) A4/A13/A14).
-
-### 1. Clinical haematocrit φ (volume fraction, L/L)
-
-| Quantity | Value | Label | Source (read) |
-|---|---|---|---|
-| Normal range, men | 0.40–0.50 | verified | Northrop-Clewes & Thurnham, *J Blood Med* 2013;4:11–22, §"Hematocrit or packed cell volume", PMC3610441 |
-| Normal range, women | 0.36–0.46 | verified | same |
-| Reference mean, men 18–45 y | 0.445 (WHO mean; mean − 2 SD = 0.39) | verified as quoted | same paragraph (WHO value quoted there → the WHO source itself is `secondary`) |
-| Reference mean, women 18–45 y | 0.400 (mean − 2 SD = 0.34) | verified as quoted | same |
-| Anaemia (operational) | φ below the sex-specific reference range (< 0.40 men, < 0.36 women); WHO −2 SD anchors 0.39 / 0.34 | verified ranges; "below range = anaemia" is that paper's framing | same |
-| Polycythaemia (WHO 2016 PV major criterion) | φ > 0.49 (men), φ > 0.48 (women) | verified | Waggoner, *J Adv Pract Oncol* 2023;14(5), Table 1 "2016 WHO criteria", PMC10414534 |
-| Same thresholds, independent statement | Hct 49 % men / 48 % women | verified | *Ther Clin Risk Manag* 2021, doi:10.2147/TCRM.S213020, PMC7981161 |
-| PV treatment target | φ < 0.45 | verified | same (RESPONSE-2 endpoint) |
-| Absolute erythrocytosis anchor values | 55.5 % (men), 49.5 % (women) | verified as printed | PMC10414534 Table 1 note b |
-
-**Pinned clinical designs for the corpus (our choice, derived from the thresholds above):**
-anaemic **φ = 0.30** (below both reference ranges), normal **φ = 0.445** (male reference mean), polycythaemic
-**φ = 0.55** (above the 0.49/0.48 thresholds and equal to the round "55 %" used as an erythrocytosis anchor).
-`TODO: source` for a *population mean* of anaemic / polycythaemic patients — no primary series was found.
-
-### 2. φ-dependent whole-blood viscosity: the Quemada law
-
-The form and coefficients below are printed in a peer-reviewed open-access paper that compares rheological models
-of human blood; the Quemada originals (Quemada 1976/1977) are paywalled and were **not** read.
-
-Formula (as printed, eq. 4 of the source), with H = haematocrit and γ̇ the shear rate:
-
-    η(γ̇, H) = η_p · [ 1 − ½ · (k0 + k∞·√(γ̇/γ_c)) / (1 + √(γ̇/γ_c)) · H ]^(−2)
-
-| Quantity | Value | Label | Source |
-|---|---|---|---|
-| k0 | 4.33 | verified | Mimouni, *Open J Biophys* 2016;6:29–33, §3.1.3, doi:10.4236/ojbiphy.2016.62004 |
-| k∞ | 2.07 | verified | same |
-| γ_c | 1.88 s⁻¹ | verified | same |
-| η_p used in the fit | 1.2 × 10⁻³ Pa·s | verified | same |
-| Hct of the fitted data | H = 0.45 (single healthy donor) | verified | same §3.2 |
-| Temperature | **not stated in the paper** | — | **FLAG** |
-
-Limits used by our V1/V2 parameters (derived from the verified coefficients):
-
-- high shear (γ̇ ≫ γ_c): μ∞(φ) = μ_p (1 − ½ k∞ φ)^(−2)
-- at finite reference shear γ̇_ref: μ_eff(φ, γ̇_ref) from the full law above
-
-**Validity guard (found while implementing):** the bracket must stay positive, ½·k(γ̇)·φ < 1. With k0 = 4.33 the
-*zero-shear* limit is singular above φ ≈ 0.46, so the law must be evaluated at a finite shear rate for
-φ ∈ [0.5, 0.6] — at γ̇ ≥ 100 s⁻¹ the bracket is positive up to φ = 0.6 (checked numerically). Code raises rather
-than returning a negative viscosity.
-
-**Cross-check against measured blood (abstract only):** Rosenson, McCormick & Uretz, *Clin Chem* 1996;42:1189–1195
-report, at 37 °C for healthy adults, 3.26 ± 0.43 mPa·s at 100 s⁻¹, 4.37 ± 0.60 at 50 s⁻¹, 5.46 ± 0.84 at 1 s⁻¹
-(`abstract`). Evaluating the Quemada law at H = 0.45, μ_p = 1.2 mPa·s (`campaign/blood_rheology.py`, T7):
-
-| γ̇ (s⁻¹) | Quemada model (mPa·s) | measured (mPa·s) | model / measured |
-|---|---|---|---|
-| 100 | 5.37 | 3.26 | 1.65 |
-| 50 | 5.88 | 4.37 | 1.35 |
-| 1 | 20.80 | 5.46 | 3.81 |
-
-So the shape is right (monotone thinning, right order of magnitude in the 50–100 s⁻¹ band that dominates these
-devices) but the single-donor fit **overestimates** the population mean by 35–65 % at 50–100 s⁻¹ and by ~4× at
-1 s⁻¹, where the Quemada form keeps thinning too slowly. Consequence for the corpus: μ_eff all levels scale with
-this law, so V1/V2 absolute viscosities are ~1.4–1.7× high in the device band; the *ratio* μ_eff(φ)/μ_c, which is
-what separates the haematocrit levels, is much less sensitive. **FLAG for the article; a Chien- or Brooks-based
-φ-dependent Carreau fit would be preferred as soon as a readable source exists.**
-
-Alternative φ-dependent law (for a robustness check, not used): Krieger–Dougherty μ = μ0(1 − φ/φ_m)^(−α φ_m) with
-φ_m = 1.0, α φ_m = 1.3047, μ0 ≈ 1.19 (unit printed only as a number, apparently mPa·s), fitted to Pirofsky
-haematocrit–viscosity data, R² = 0.9176 — Kang, *Biosensors* 2026;16(4):216, §3.1 and Fig. 2(A ii), verified as
-printed. The ambiguous μ0 unit is why this is a check and not the corpus law.
-
-### 3. φ-dependent Carreau(–Yasuda) fit — **GAP, and what we do instead**
-
-**No readable publication prints μ0(φ), μ∞(φ), λ(φ), n(φ), a(φ) for whole blood.** What exists:
-a 2026 preprint documents the *method* (per-Hct fits at 25/65/95 %, PCHIP interpolation in log space, 45 % held out)
-but prints no numbers (arXiv:2606.19870, `preprint`), and a paywalled *J Biomech Eng* table titled "Carreau model
-parameters with different hematocrits" was seen only as a caption and must not be used unread.
-
-What *is* verified is Sezer 2026's mixture Carreau–Yasuda choice: Jung et al. kinetics with **λ = 0.110 s**,
-m(α)/n(α) polynomials split at γ̇ = 6 s⁻¹ (Sezer et al., *Micromachines* 17(3):316, 2026, Eqs. 5–11, verified;
-[§8-literature](8-literature.md) row 1). Their m(α), n(α) coefficient values are figures/equations we did not read out.
-
-**Corpus construction (derived, FLAG):** V2 `GN` uses a BirdCarreau law whose *levels* come from the verified Quemada
-law and whose *time constant* is the verified λ:
-
-| Parameter | How |
-|---|---|
-| μ∞(φ) | Quemada high-shear limit μ_c (1 − ½ k∞ φ)^(−2) |
-| λ | 0.110 s (Jung et al. via Sezer 2026) |
-| a | 2 (Carreau–Yasuda exponent used throughout the corpus, `TODO: verify` — Cho & Kensey 1991 is the usual citation) |
-| μ0(φ), n(φ) | least-squares fit of the BirdCarreau curve to the Quemada law over γ̇ ∈ [10, 10⁴] s⁻¹ at that φ |
-
-Every record stores the fit residual (`carreau_fit_max_rel_err`), so a reader can see how well V2 approximates the
-verified law. This is **our construction, not a published fit** — the article must say so.
-
-### 4. Carrier-fluid viscosity μ_carrier (a run parameter, not a constant)
-
-| Fluid | μ (mPa·s) | Label | Source |
-|---|---|---|---|
-| Plasma, as used in Wu 2015 and Sezer 2026 | **0.96** | verified | Wu 2015 §3 ([§2-theory](2-theory.md)); Sezer 2026 §2.2 ([§8-literature](8-literature.md)) |
-| Plasma, ICSH selected-method range at 37 °C | 1.16–1.33 (1.50–1.72 at 25 °C) | secondary | ICSH 1984, *J Clin Pathol* 37:1147–1152, as quoted by ScienceDirect topic page (original blocked) |
-| Plasma, healthy adults at 37 °C | 1.39 ± 0.08 (n = 126) | abstract | Rosenson et al. 1996, *Clin Chem* 42:1189–1195 |
-| PBS / GASP (PBS + 1 % BSA) buffers | 1.12–1.68 (suspension values, Bernardelli Table 3) | verified | Bernardelli et al. 2025, PMC12006216 Table 3 ([§4-validation](4-validation.md) A14) |
-| Water, 20 °C / 25 °C | 1.002 / 0.890 | verified | Kestin, Sokolov & Wakeham, *J Phys Chem Ref Data* 1978;7(3):941, Table 1 |
-| PBS, PBS+1 % BSA | **no verified measured value** | `TODO: source` | searched, none readable |
-
-Corpus rule (CORPUS_PLAN §6.3): **plasma μ_c = 0.96 mPa·s for φ > 0.1** (the Wu/Sezer convention, so the corpus stays
-comparable to the validation cases), and a **buffer sampled in 1.1–1.7 mPa·s for φ ≤ 0.1** (device regime, Bernardelli
-Table 3). μ_ref of a run is its own μ_carrier; the four variants of a design therefore share Re.
-
-### 5. Open items (FLAG)
-
-1. Temperature: the Quemada coefficients have no stated temperature (`verified` numbers, unknown T). The corpus is
-   isothermal and non-dimensional, so this only affects the *dimensional* μ_eff used to build Re.
-2. k0, k∞, γ_c are fitted at H = 0.45; using them at φ = 0.01–0.60 is an extrapolation of the *same* law, not a new
-   fit. No Hct-dependent k0/k∞/γ_c set could be read out (Roman-type polynomial fits appear only as figures).
-3. No published φ-dependent Carreau fit (§3) → V2 is our construction.
-4. Buffer viscosity range is taken from measured *suspension* viscosities, not from a PBS/BSA rheology measurement.
-5. Population means for anaemic/polycythaemic Hct are `TODO`.
-
 ---
 
 ## Wu et al. (2015) Two-Fluid Blood Model Closures & Comparison with 2023 COMSOL Settings
@@ -828,7 +219,7 @@ $$\phi\,\rho_{rbc} \left[\frac{\partial \mathbf{v}_{rbc}}{\partial t} + (\operat
 > **Pressure-gradient note:** Eqs. (12)–(13) retain $-\operatorname{grad}((1-\phi)p)$ and
 > $-\operatorname{grad}(\phi p)$ directly from $\operatorname{div}(-p(1-\phi)\mathbf{I})$ and
 > $\operatorname{div}(-p\phi\mathbf{I})$, which differs from the standard shared-pressure Euler–Euler form
-> $-(1-\phi)\nabla p$ and $-\phi\nabla p$ (used in OpenFOAM `multiphaseEulerFoam` and [§2-theory](2-theory.md) §5.4)
+> $-(1-\phi)\nabla p$ and $-\phi\nabla p$ (used in OpenFOAM `multiphaseEulerFoam` and [models](README.md) §5.4)
 > by the interfacial-pressure-like term $\pm p\nabla\phi$.
 
 ---
@@ -870,7 +261,7 @@ $$k = 11 \tag{9c}$$
 **Transcription notes on Eqs. (6)–(9c):**
 1. **Factor of 2:** Eqs. (6) and (13) omit the factor of $2$ before $\mu_{rbc}\phi\mathbf{D}_{rbc}$ (whereas
    Eq. (5) has $2\mu_f(1-\phi)\mathbf{D}_f$). Transcribed verbatim as printed in PMC4521229.
-   **Project decision (2026-11-24, the team / T6):** keep `stress_factor_half=True` in `wu2015_mu_ratio`
+   **Project decision (2026-11-24, the maintainers / T6):** keep `stress_factor_half=True` in `wu2015_mu_ratio`
    (i.e. $\mu_{rbc,\text{OF}} = \frac{1}{2}\mu_{rbc,\text{Wu}}$ so OpenFOAM's $2\alpha\mu\mathbf{D}$ reproduces
    Wu's printed $\mu_{rbc}\phi\mathbf{D}_{rbc}$ verbatim, keeping Wu's published results reproducible).
 2. **Argument typo:** The left-hand side of Eqs. (6)–(7) writes $\mu_{rbc}(\phi, \operatorname{tr}\mathbf{D}_{rbc})$
@@ -950,9 +341,9 @@ $$\mathbf{f}_I
 
 ---
 
-### 5. Comparison: Wu et al. (2015) vs. 2023 COMSOL Model ([§6-comsol-2023](6-comsol-2023.md)) vs. Stock OpenFOAM v2306 `multiphaseEulerFoam`
+### 5. Comparison: Wu et al. (2015) vs. 2023 COMSOL Model ([2023 study](../comsol-2023.md)) vs. Stock OpenFOAM v2306 `multiphaseEulerFoam`
 
-| Item | Wu et al. (2015) (`verified-primary`, PMC4521229) | 2023 COMSOL Model ([§6-comsol-2023](6-comsol-2023.md), slides 6–7) | Stock OpenFOAM ESI v2306 `multiphaseEulerFoam` (M2b template) |
+| Item | Wu et al. (2015) (`verified-primary`, PMC4521229) | 2023 COMSOL Model ([2023 study](../comsol-2023.md), slides 6–7) | Stock OpenFOAM ESI v2306 `multiphaseEulerFoam` (M2b template) |
 |---|---|---|---|
 | **Framework / solver** | Custom two-fluid OpenFOAM solver (Mixture Theory, incompressible) | COMSOL "Euler-Euler Model, Laminar Flow" (two-fluid) | Stock `multiphaseEulerFoam` (incompressible multi-fluid PIMPLE, `constant/transportProperties`, `laminar`) |
 | **Pressure coupling** | $-\nabla((1-\phi)p)$, $-\nabla(\phi p)$ (Eqs. 12–13) | Shared pressure $p$ (COMSOL Euler–Euler default) | Shared pressure $p_{rgh}$ / $p$ (`-(alpha_k/rho_k) grad(p_rgh)` in `pEqn.H`) |
@@ -1059,15 +450,16 @@ Thus **`LegendreMagnaudet`** (with `residualRe 1e-3`, so $0.2\,\text{Re}_{\text{
   with $K = K_{\text{Wu}} = 0.7711$ (Wu Eq. 10) or $K = K_{\text{Saff}} = 3.0844$ (rigid-sphere Saffman). Both `LegendreMagnaudet` (default) and `constantCoefficient` are implemented in `cfd/gen/m2b_lift.py`.
 
 ---
+---
 
 ## Steady 2D two-fluid (Euler–Euler) formulation for the FEniCSx solver (V3 / V4)
 
 
-Status: DRAFT v1 — formulation for review before code (AGENTS rule 7).
+Status: DRAFT v1 — formulation for review before code (repo rule 7).
 Sources: COMSOL 6.3 CFD Module User's Guide, "The Euler–Euler Model Equations" and "Some Notes on Boundary
 Conditions" (doc.comsol.com/6.3/doc/com.comsol.help.cfd/cfd_ug_fluidflow_multi.09.158.html and .09.159.html), equation
 images read directly 2026-11-24 → `verified: COMSOL 6.3 docs, image no.` below; Wu et al. 2015 closures →
-[§2-theory](2-theory.md) (verified-primary).
+[models](README.md) (verified-primary).
 
 ### 1. COMSOL Euler–Euler model as documented (verified, 09.158 images 01–55)
 Phases: continuous c (plasma), dispersed d (RBC); φ_c = 1 − φ_d (img 03).
@@ -1101,11 +493,11 @@ Unknowns u (plasma), w (RBC), p, φ (= φ_d). Steady. Re_p = ρ_p U h₁/μ_p, �
 Closures (star units, d̂ = d_RBC/h₁, d = 8 µm per Wu):
 | Term | V3 `EE-DL` | V4 `EE-full` |
 |---|---|---|
-| drag K | Stokes with Wu hindrance: K = 18 φ f(φ)/d̂², f = exp(2.68φ) + φ^0.43 ([§2-theory](2-theory.md) §3; standard per-volume Stokes form, see 14 transcription note) | same |
+| drag K | Stokes with Wu hindrance: K = 18 φ f(φ)/d̂², f = exp(2.68φ) + φ^0.43 ([models](README.md) §3; standard per-volume Stokes form, see 14 transcription note) | same |
 | lift L | Wu/Saffman: L = C_S φ √Re_p /d̂ · γ̇_u^(−1/2) D(u)(w − u), C_S = 3·6.46/(4π) (Wu Eq. 10, nondimensionalised) | same |
 | viscosity | μ̂_c = μ̂_d = μ_mix/μ_p, Newtonian high-shear mixture: μ_mix = μ_p(1 − φ) + μ_∞(φ) (Wu Eqs. 8, 9b) | shear-thinning RBC phase: Wu Eq. 7 (μ₀(φ), μ_∞(φ), k = 11 s) in the RBC equation, plasma μ_p |
 | wall lift | — | deformable-cell wall lift (`TODO: source`, candidate form U_lift ∝ γ̇ a³/y²) |
-| shear-induced dispersion | — | Phillips flux ([§2-theory](2-theory.md) §5.2 constants, `secondary`) |
+| shear-induced dispersion | — | Phillips flux ([models](README.md) §5.2 constants, `secondary`) |
 | virtual mass | — | C_vm = 0.5, C_vm φ ρ_p [(w·∇)w − (u·∇)u] (`recalled`, classical sphere value) |
 Regularisations: γ̇_u → √(2D:D + ε²), ε = 1e-3; φ_pos = max(φ, 1e-4).
 
@@ -1119,7 +511,7 @@ walls u = w = 0 (Wu Table 1: fixed value 0 both phases), no φ flux; outlet p = 
 ### 4. Open points (review)
 1. Wu Eq. 10 drag lacks an explicit φ (and calls a = 8 µm a diameter) — we use the standard per-volume Stokes form;
    sensitivity run with Wu's printed form.
-2. Wu's stress-factor-½ ([§2-theory](2-theory.md) note 1) applies to V4's Eq. 7 viscosity: keep printed form (as T6 decision).
+2. Wu's stress-factor-½ ([models](README.md) note 1) applies to V4's Eq. 7 viscosity: keep printed form (as T6 decision).
 3. Wall-lift closure for V4 needs a source before V4 production.
 
 ### 5. COMSOL solver & stabilisation as documented (read 2026-11-24, doc.comsol.com 6.3) — exactness map
@@ -1136,6 +528,7 @@ Reference Manual "About the Stationary Solver" (comsol_ref_solver.36.118, damped
 | Discretisation | Euler–Euler default P1+P1 with streamline diffusion (09.081); P2+P1 option | we use P2+P1 (Taylor–Hood) |
 
 ---
+---
 
 ## Cell-free layer (CFL) modelling — literature read and V4 closure proposal
 
@@ -1145,7 +538,7 @@ Status: DRAFT. Owner rule: no corpus launch until V4 is settled.
 ### Why V3/V4-as-built fail (evidence)
 Steady FEniCSx V4 (drag + Saffman lift, COMSOL pseudo-time recipe) converges with only 1 % wall depletion; OpenFOAM
 EE (WenYu + LegendreMagnaudet) shows no Sezer ΔP* minimum; the owner's 2023 COMSOL time-dependent runs showed a CFL
-only in early snapshots ([§6-comsol-2023](6-comsol-2023.md)). Saffman lift ∝ slip, and RBCs barely slip → no sustained CFL.
+only in early snapshots ([2023 study](../comsol-2023.md)). Saffman lift ∝ slip, and RBCs barely slip → no sustained CFL.
 
 ### Literature (read 2026-11-24 via NCBI PMC full text unless noted)
 | Source | Access | What it says (verified unless marked) |
@@ -1168,7 +561,7 @@ Add to the RBC phase / φ equation:
 1. **Wall-induced migration** (deformability): lateral velocity v_L = C_L γ̇ a³ / y_w² · n_w (a = RBC radius, y_w wall
    distance, n_w unit normal away from the nearest wall), entered as the force that drives this velocity against
    drag, F_L = β v_L (slip-independent). Form: Abkarian-type (`TODO`: verify exponent in Abkarian 2005 full text).
-2. **Shear-induced dispersion** (collisions): Phillips flux N = −K_c a² φ ∇(γ̇ φ) ([§2-theory](2-theory.md) §5.2; K_c secondary).
+2. **Shear-induced dispersion** (collisions): Phillips flux N = −K_c a² φ ∇(γ̇ φ) ([models](README.md) §5.2; K_c secondary).
 3. **1D steady balance near a flat wall** (γ̇ ≈ const): φ v_L = K_c a² γ̇ φ dφ/dy ⇒ dφ/dy = (C_L a / K_c) / y² ⇒
    φ(y) = φ_∞ − (C_L a/K_c)/y for y > δ, φ = 0 inside, with **δ = (C_L / K_c) · a / φ_∞**.
    Predictions: shear rate cancels (CFL ≈ independent of flow rate: matches Sezer §3.2, Bernardelli's flat loading
