@@ -110,9 +110,10 @@ Full-HD versions: [`docs/animations/`](docs/animations/) (MP4).
 
 ### Fields, validation and convergence
 
-![Geometries](docs/figures/fig01_geometries.png)
+![The 13 microfluidic geometry families](docs/figures/fig00_families.png)
+![Geometry parameter ranges](docs/figures/fig01_geometries.png)
 ![Velocity fields](docs/figures/fig02_velocity_fields.png)
-![Shear-stress fields with the encapsulation window](docs/figures/fig03_shear_fields.png)
+![Shear-rate fields of 2D V1 runs](docs/figures/fig03_shear_fields.png)
 
 | Validation (Karino–Goldsmith tube vs Wu 2015) | Grid convergence (GCI) |
 |---|---|
