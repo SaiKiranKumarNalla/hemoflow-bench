@@ -19,7 +19,7 @@ def test_import_without_dolfinx():
     for mod in ("dolfinx", "ufl", "basix", "petsc4py", "mpi4py"):
         assert importlib.util.find_spec(mod) is None, f"{mod} unexpectedly installed; test needs a host without it"
     import hemoflow
-    assert hemoflow.__version__ == "0.2.0"
+    assert hemoflow.__version__ == "0.3.0"
     # non-solve subpackages import cleanly
     import hemoflow.registry, hemoflow.closures, hemoflow.geometries
     import hemoflow.solver.config, hemoflow.solver.analytic, hemoflow.solver.result, hemoflow.cli
