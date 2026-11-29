@@ -305,7 +305,7 @@ function fixedRange(field) {
 function chooseRange(arr) {
   const diverging = STATE.field === "vort" || !!interp.delta;
   let lo, hi, kind;
-  if (STATE.fixedScale && !interp.delta) { [lo, hi] = fixedRange(STATE.field); kind = "fixed"; }
+  if (STATE.fixedScale && !interp.delta && STATE.field !== "phi") { [lo, hi] = fixedRange(STATE.field); kind = "fixed"; }
   else { [lo, hi] = robustRange(arr, interp.mask); kind = "auto"; }
   if (STATE.field === "speed" && !interp.delta) lo = 0;
   if (diverging) { const m = Math.max(Math.abs(lo), Math.abs(hi), 1e-9); lo = -m; hi = m; }
@@ -394,7 +394,7 @@ function drawColorbar() {
   $("cbar-title").innerHTML = `${activeInfo.label}<br><span class="muted" style="font-weight:400">${activeInfo.unit}</span>`;
   $("scale-note").textContent = (interp?.delta ? "Difference maps always use an automatic symmetric scale. "
     : activeInfo.kind === "fixed" ? "Colours span the 1–99 % range over all runs of this family and model; a single run may use only part of it. Untick to stretch the scale to this view. "
-    : "Scale stretched to the 1–99 % range of this view, so colours change when you move a slider. ") + "Values outside the bar are clipped.";
+    : "Scale stretched to the 1–99 % range of this view, so colours change when you move a slider. ") + "Values outside the bar are clipped." + (STATE.field === "phi" ? " RBC fraction φ always uses the range of this view so the cell-free layer stays visible." : "");
 }
 
 function niceLen(maxLen) { const p = Math.pow(10, Math.floor(Math.log10(maxLen))); for (const m of [5, 2, 1]) if (m * p <= maxLen) return m * p; return p; }
@@ -648,7 +648,7 @@ cfg = hemoflow.EulerEulerConfig.${preset}(
 params = {${geo}}
 
 # host-safe NumPy closure check:
-from hemoflow.closures import viscosity as V
+from hemoflow.physics.closures import viscosity as V
 import numpy as np
 phi = np.linspace(0.01, 0.6, 50)
 print("mu_hat(phi) =", V.${STATE.variant === "V1" ? "newtonian" : STATE.variant === "V2" ? "bird_carreau" : "wu_high_shear"}(phi))
