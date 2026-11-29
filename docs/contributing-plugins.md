@@ -3,7 +3,7 @@
 `hemoflow` is plug-in / plug-out: **geometry domain, physics model, solver backend and ML
 model are independent plug-ins**. The contracts below are specified in the
 [architecture v0.3](design/ARCHITECTURE_v0.3.md); the in-process registry is
-`hemoflow.registry`.
+`hemoflow.core.registry`.
 
 Third-party packages plug in via the **entry-point group `hemoflow.plugins`**; inside a
 process you register with the decorators below.
