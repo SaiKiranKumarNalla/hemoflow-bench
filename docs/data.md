@@ -22,6 +22,7 @@ figure index.
   - `V4` Wu two-phase Euler–Euler + Saffman + two-wall lift + non-local Phillips (FEniCSx).
 - Flow/blood ranges per family: `Re` ∈ [0.73, 59.1], `phi_in` ∈ [0.0112, 0.5967],
   `h_um` ∈ [80, 149.8] (`FLOW_PARAMS` in `hemoflow/geometries/families.py`).
+- **Execution & compute:** All 1,139 corpus simulations were orchestrated and executed by **Mistral Large 4** (via Mistral Vibe) inside sandboxed **GCP SPOT CPU VMs** (up to 32-vCPU `c2d-standard-32` / 16-vCPU `c2d-standard-16`, running OpenFOAM v2306 and FEniCSx `dolfinx:v0.9.0` in Docker).
 - All quantities in star units (see [concepts](user-guide/concepts.md)).
 - Interactive view of every run (geometry & flow/blood sliders, $u^*(y)$ / $\varphi(y)$
   outlet profiles, RBC advection along RK4 streamlines weighted by $\varphi$ for the CFL):

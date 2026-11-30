@@ -32,6 +32,7 @@ solver backend and ML model.
 | Reynolds number | 0.73 – 59 (steady laminar) |
 | Inlet haematocrit φ | 0.01 – 0.60 (diluted device blood → polycythaemia) |
 | Nominal wall shear stress | 2 – 115 Pa (covers the 30–60 Pa encapsulation window) |
+| Simulation compute | Orchestrated & executed by **Mistral Large 4** (Mistral Vibe) on sandboxed **GCP SPOT CPU VMs** (up to 32-vCPU `c2d-standard-32`; OpenFOAM v2306 & FEniCSx `dolfinx:v0.9.0` in Docker) |
 | Plug-ins (built in) | 14 geometries · 4 physics models · 16 closures · 2 solver backends · 16 post-processing metrics · 5 validation benchmarks |
 | Tests | 346 locally (327 on CI without torch), golden tests pin meshes and post-processing; CI on Python 3.10 and 3.12 |
 
@@ -137,6 +138,7 @@ All figures and captions: [`docs/data.md`](docs/data.md).
 
 - **Sai Kiran Kumar Nalla** — author; 2023 COMSOL work and all simulation campaigns.
 - **Elio Gereige** — co-author of the 2023 COMSOL study; credited wherever its figures or results appear ([2023 study](docs/comsol-2023.md)).
+- **Mistral Large 4** (via Mistral Vibe) — automated execution of the 1,139-run CFD simulation corpus on sandboxed GCP SPOT CPU VMs (up to 32-vCPU `c2d-standard-32`).
 
 ## Licence
 
