@@ -11,6 +11,12 @@ solver backend and ML model.
 > (G1–G13). 3D geometries, arteries and PINN/PINO surrogates are the next stages ([roadmap](docs/roadmap.md)) —
 > the library already defines their interfaces, but no 3D or artery results are published yet.
 
+> **How it was built:** The mathematical formulation and nondimensionalization ("star" units) were designed with a
+> human in the loop. **Mistral Large 4** (via Mistral Vibe) wrote the solver code and executed the 1,139-run
+> simulation corpus on sandboxed GCP SPOT CPU VMs (up to 32-vCPU `c2d-standard-32`), self-iterating on solver and
+> convergence issues; **Gemini 4 Neon** and **Claude Opus 5.5** served as orchestrators and reviewers verifying
+> physics and bugs, stepping in whenever an issue could not be resolved autonomously.
+
 - **Interactive explorer (GitHub Pages):** [`https://saikirankumarnalla.github.io/hemoflow-bench/`](https://saikirankumarnalla.github.io/hemoflow-bench/) — geometry & flow/blood sliders across `G1`–`G13` (1,139 `V1` Newtonian / `V2` Bird–Carreau / `V4` Wu Euler–Euler runs), $u^*(y)$ / $\varphi(y)$ outlet profiles, and RBCs advected along RK4 streamlines weighted by $\varphi(x,y)$ to show the cell-free layer.
 - **Documentation:** [`docs/index.md`](docs/index.md) — user guide, models, validation, data, roadmap, plug-in guide.
 
@@ -138,7 +144,6 @@ All figures and captions: [`docs/data.md`](docs/data.md).
 
 - **Sai Kiran Kumar Nalla** — author; 2023 COMSOL work and all simulation campaigns.
 - **Elio Gereige** — co-author of the 2023 COMSOL study; credited wherever its figures or results appear ([2023 study](docs/comsol-2023.md)).
-- **Mistral Large 4** (via Mistral Vibe) — automated execution of the 1,139-run CFD simulation corpus on sandboxed GCP SPOT CPU VMs (up to 32-vCPU `c2d-standard-32`).
 
 ## Licence
 

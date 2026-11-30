@@ -29,6 +29,7 @@
     <p class="muted"><b>Units.</b> Everything is in star units: lengths are divided by the inlet channel width h1,
       velocities by the inlet mean speed U. Physical lengths in µm are shown for the selected run
       (x[µm] = x* · h1); inlet wall shear stress is shown in Pa. The bundle has no channel depth, so flow rate in µL/min is not available.</p>
+    <p class="muted"><b>How it was built.</b> The mathematical formulation and nondimensionalisation were developed with a human in the loop. <b>Mistral Large 4</b> wrote the solver code and executed the 1,139-run CFD corpus on sandboxed GCP SPOT CPU VMs (up to 32 vCPUs), self-iterating on issues, while <b>Gemini 4 Neon</b> and <b>Claude Opus 5.5</b> acted as orchestrators and reviewers verifying physics and bugs.</p>
     <details class="help">
       <summary>How to read this page, and what G1–G13 / V1 / V2 / V4 mean</summary>
       <div class="help-grid">
@@ -155,7 +156,6 @@
 
   <footer class="foot muted small">
     hemoflow 0.3.0 · data: 1,139 2D CFD runs (star units: h1*=1, U*=1), fields quantised to 8 bit ·
-    corpus executed by Mistral Large 4 on sandboxed GCP SPOT CPU VMs (up to 32 vCPUs) ·
     served from <code>site/data/*.bin.gz</code>
   </footer>
 
