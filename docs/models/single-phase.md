@@ -1,80 +1,60 @@
-# Single-phase model (M1; corpus variants V1/V2)
+# Single-phase models (`V1` Newtonian & `V2` Bird–Carreau; legacy `M1`)
 
-Generalized-Newtonian single-phase flow in star units, viscosity laws, boundary conditions and the plane-Poiseuille analytic reference. Reorganised from the former `2-theory.md` (§2 and authoritative §2).
+Steady, incompressible, laminar 2D generalized-Newtonian blood models in nondimensional star units ($h_1^* = 1$, $U_{\mathrm{mean}}^* = 1$, $\rho^* = 1$, viscous pressure $p^* = \mathrm{Re}\,p_{\mathrm{OF}}$; see [star-units.md](star-units.md)).
 
 ---
 
-### 2 · M1 — single-phase generalized-Newtonian flow (the legacy corpus model)
+## 1. Governing equations
 
-Steady, incompressible, laminar; the RBCs are part of a shear-thinning fluid at fixed $\phi$:
+$$\nabla^* \cdot \mathbf{u}^* = 0, \qquad
+\mathrm{Re}\,(\mathbf{u}^* \cdot \nabla^*)\mathbf{u}^* = -\nabla^* p^* + \nabla^* \cdot \left[2\,\hat{\mu}(\dot\gamma^*)\,\mathbf{D}^*\right],$$
 
-$$\nabla^* \cdot u^* = 0, \qquad
-\mathrm{Re}\, (u^* \cdot \nabla^*) u^* = -\nabla^* p^* + \nabla^* \cdot \left[ 2\,\mu_r(\dot\gamma^*)\, D^* \right],$$
+with symmetric strain-rate tensor $\mathbf{D}^* = \tfrac{1}{2}\big(\nabla^*\mathbf{u}^* + (\nabla^*\mathbf{u}^*)^T\big)$ and scalar shear rate $\dot\gamma^* = \sqrt{2\,\mathbf{D}^*:\mathbf{D}^*}$.
 
-with $D^* = \tfrac12(\nabla^* u^* + \nabla^* u^{*T})$, $\dot\gamma^* = \sqrt{2\,D^*:D^*}$ and the
-Carreau–Yasuda ratio
+### OpenFOAM mapping (`simpleFoam`)
+`simpleFoam` solves with kinematic viscosity $\nu = \mu/\rho$ and kinematic pressure $p_{\mathrm{OF}} = p/\rho$:
 
-$$\mu_r(\dot\gamma^*) = 1 + (\beta - 1)\,\left[1 + (\mathrm{Cu}\,\dot\gamma^*)^{a}\right]^{(n-1)/a}.$$
+$$\nu^* = \frac{\hat{\mu}(\dot\gamma^*)}{\mathrm{Re}}, \qquad
+p^* = \mathrm{Re}\,p_{\mathrm{OF}}, \qquad
+\tau^* = \hat{\mu}(\dot\gamma^*)\,\dot\gamma^*.$$
 
-(The stored corpus pressure is viscous-scaled, $p^* = \mathrm{Re}\,p_{OF}$; the balance above is the correct
-star form — the $1/\mathrm{Re}$ multiplies the whole viscous+pressure gradient, see the T9 flag in
-(internal planning notes).)
+In the paired corpus (`V1`/`V2`/`V4`), $\mathrm{Re} = \rho_p U h_1 / \mu_c$ shares the carrier viscosity $\mu_{\mathrm{ref}} = \mu_c$ so velocity, pressure, and shear-stress star fields compare on the same nondimensional basis across variants and haematocrits.
 
-- Viscosity models available: Newtonian ($\mu_r = 1$); Carreau–Yasuda (above; dimensional Cho & Kensey 1991
-  fit: $\mu_0 = 0.056$ Pa·s, $\mu_\infty = 0.00345$ Pa·s, $\lambda = 3.313$ s, $n = 0.3568$, $a = 2$ —
-  `secondary`); Casson and Quemada (Hct-aware) are specified in [models](README.md) §2.2 with `TODO: source`
-  for the fits.
-- Boundary conditions: inlet fully developed (parabolic $u^* = 6y^*(1-y^*)$ for Newtonian; uniform
-  $u^* = 1$ for Carreau, as generated); walls no-slip; outlet $p^* = 0$, zero gradient; 2D `empty` planes.
-- Analytic reference (validation): plane Poiseuille $u^*(y^*) = 6 y^*(1-y^*)$ on $y^* \in [0,1]$,
-  $\tau^*_{wall} = 6/Re$ (Newtonian), $u^*_{max} = 1.5$; in dimensional terms $\tau_{wall} = 6\mu U/H$
-  (≈ 105 Pa at the 2023 scale; ≈ 140 Pa in a 50 µm tube).
 ---
 
-### 2. M1 — single-phase non-Newtonian flow
+## 2. Viscosity variants
 
-#### 2.1 Governing equations (steady, incompressible, laminar)
-```
-∇·u = 0
-ρ (u·∇)u = −∇p + ∇·[ 2 μ(γ̇) D ]
-```
-The fluid is **generalized Newtonian**: stress is still 2μD, but μ depends on the local shear rate γ̇.
-No viscoelasticity, no Hct variation (φ fixed ≈ 0.45 inside the fit).
-
-#### 2.2 Viscosity models
-| Model | μ(γ̇) | Parameters | Source | OpenFOAM keyword |
-|---|---|---|---|---|
-| Newtonian (baseline) | μ = const | μ = 3.5 mPa·s (whole blood, used in 2023) | 2023 project | `Newtonian` |
-| **Carreau–Yasuda** | μ∞ + (μ₀ − μ∞)[1 + (λγ̇)^a]^((n−1)/a) | μ₀ = 0.056 Pa·s, μ∞ = 0.00345 Pa·s, λ = 3.313 s, n = 0.3568, a = 2 | Cho & Kensey 1991 — `TODO: verify` | `BirdCarreau` (k = λ, a) |
-| Casson | √τ = √τ_y + √(μ_c γ̇) (regularized) | τ_y, μ_c | `TODO: source` | `Casson` |
-| Quemada (Hct-aware) | μ_p (1 − ½ k(γ̇) φ)^−2 | k₀, k∞, γ_c (fitted vs φ) | `TODO: source the fits` | custom (codedFunctionObject / library) |
-
-OpenFOAM `BirdCarreau` takes **kinematic** values. Dimensional (ρ = 1060 kg/m³): `nu0 = 5.283e-5`, `nuInf = 3.255e-6` m²/s,
-`k = 3.313` s, `n = 0.3568`, `a = 2`. In star units (ρ* = 1, length H, velocity U): ν* = μ/(μ_ref · Re), i.e.
-`nu0* = (μ₀/μ_ref)/Re`, `nuInf* = (μ∞/μ_ref)/Re`, `k* = Cu`.
-
-Why Carreau first: it has two Newtonian plateaus (μ₀ at low shear, μ∞ at high shear), so it never blows up
-at γ̇ → 0 (centre line) like a pure power law does. In our channels γ̇ near the wall is ~10⁴ s⁻¹ (§4.3),
-so the wall region is essentially at μ∞; non-Newtonian effects show up in the **low-shear core**
-and in the **recirculation zone** of G2.
-
-#### 2.3 Boundary conditions (both geometries)
-| Boundary | u | p |
+| Variant | Viscosity ratio $\hat{\mu} = \mu / \mu_{\mathrm{ref}}$ | Parameters & provenance |
 |---|---|---|
-| inlet | fully developed profile (G1 analytic) or uniform U_in | zeroGradient |
-| wall | no-slip, u = 0 | zeroGradient |
-| outlet | zeroGradient | fixed p = 0 |
-| front/back (2D) | `empty` | `empty` |
+| **`V1` Newtonian** | $\hat{\mu} = \mu_{\mathrm{eff}}(\phi, \dot\gamma_{\mathrm{ref}}) / \mu_c$ (constant per run; legacy M1: $\hat{\mu} = 1$) | $\mu_{\mathrm{eff}}(\phi, 3U/h_1)$ from Quemada law with $k_0 = 4.33$, $k_\infty = 2.07$, $\dot\gamma_c = 1.88\,\mathrm{s}^{-1}$ (Mimouni 2016 §3.1.3, `verified`; [blood-rheology.md](blood-rheology.md)) |
+| **`V2` Bird–Carreau (paired)** | $\hat{\mu}(\dot\gamma^*) = \frac{\mu_\infty(\phi)}{\mu_c} + \frac{\mu_0(\phi) - \mu_\infty(\phi)}{\mu_c}\left[1 + (\mathrm{Cu}\,\dot\gamma^*)^a\right]^{(n-1)/a}$ | $\mu_\infty(\phi)$ from Quemada high-shear limit; $\lambda = 0.110\,\mathrm{s}$ (Jung et al. via Sezer 2026, `verified`); $(\mu_0, n)$ least-squares fitted to Quemada over $\dot\gamma \in [10, 10^4]\,\mathrm{s}^{-1}$ at $a = 2$ (`derived`, stored per record) |
+| **Legacy `M1` Carreau** | Same Bird–Carreau form with $\mu_{\mathrm{ref}} = \mu_\infty$ | Cho & Kensey (1991) fixed $\phi \approx 0.45$ fit: $\mu_0 = 0.056\,\mathrm{Pa}\cdot\mathrm{s}$, $\mu_\infty = 0.00345\,\mathrm{Pa}\cdot\mathrm{s}$, $\lambda = 3.313\,\mathrm{s}$, $n = 0.3568$, $a = 2$ (`secondary`; see [validation.md](../validation.md)) |
 
-#### 2.4 Analytic reference: plane Poiseuille (Newtonian) — validation of G1
-Fully developed flow, u = u(y), v = 0, constant pressure gradient G = −dp/dx:
-```
-μ d²u/dy² = −G,  u(0) = u(H) = 0
-⇒ u(y) = (G / 2μ) · y (H − y)
-u_max = G H² / (8μ)  at y = H/2
-U_mean = (2/3) u_max
-τ_wall = G H / 2 = 6 μ U_mean / H
-γ̇(y) = |du/dy| = (G/μ)|H/2 − y|   (0 at centre, max at the wall)
-```
-Validation target: CFD centre-line u at the outlet within 2 % of u_max ((internal planning notes), P1).
-For Carreau there is no closed form; validate with the ODE solved by shooting (1D, Python) — `TODO: owner writes`.
+---
+
+## 3. Boundary conditions
+
+| Patch | Velocity $\mathbf{u}^*$ | Kinematic pressure $p_{\mathrm{OF}}$ |
+|---|---|---|
+| **Inlet** | Parabolic $u^*(y^*) = 6y^*(1-y^*)$ (`V1`) or `BirdCarreau` uniform $u^* = 1$ / developed (`V2`) | `zeroGradient` |
+| **Walls** | No-slip $\mathbf{u}^* = \mathbf{0}$ | `zeroGradient` |
+| **Outlet** | `zeroGradient` | Fixed $p_{\mathrm{OF}} = 0$ |
+| **Front / back** | `empty` (2D planar) or `wedge` (`KG` axisymmetric) | `empty` / `wedge` |
+
+---
+
+## 4. Analytic reference (plane Poiseuille, `G1`)
+
+For fully developed planar Newtonian flow on $y^* \in [0, 1]$ with constant viscous pressure gradient $G^* = -\mathrm{d}p^*/\mathrm{d}x^*$:
+
+$$u^*(y^*) = 6\,y^*(1 - y^*), \qquad u^*_{\max} = \frac{3}{2}, \qquad
+\dot\gamma^*(y^*) = |u^{*\prime}(y^*)| = 6\,|1 - 2y^*|, \qquad
+G^* = 12\,\hat{\mu}.$$
+
+At the walls ($y^* = 0, 1$):
+
+$$\dot\gamma^*_{\mathrm{wall}} = 6, \qquad \tau^*_{\mathrm{wall}} = 6\,\hat{\mu} \quad (\tau^*_{\mathrm{wall}} = 6 \text{ when } \hat{\mu} = 1).$$
+
+*(In OpenFOAM's unscaled kinematic units where $\nu^* = \hat\mu/\mathrm{Re}$, the kinematic wall shear is $6\hat\mu/\mathrm{Re}$, which equals $6\hat\mu$ once multiplied by $\mathrm{Re}$ to convert to star stress units $\tau^* = \mathrm{Re}\,\tau_{\mathrm{OF}}$.)*
+
+For generalized-Newtonian Bird–Carreau flow, momentum balance still forces linear shear stress $\tau^*(y^*) = G^*\,|y^* - \tfrac{1}{2}|$, and velocity is validated against a 1D shooting ODE integrator (`hemoflow/validation/carreau_channel.py`, rel. $L_2 = 0.09\,\%$).
