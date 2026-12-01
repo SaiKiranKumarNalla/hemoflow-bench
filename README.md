@@ -2,14 +2,7 @@
 
 [![tests](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml/badge.svg)](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml) ![python](https://img.shields.io/badge/python-3.10%2B-blue) [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE) ![runs](https://img.shields.io/badge/CFD%20runs-1,139-0072B2) ![families](https://img.shields.io/badge/geometry%20families-13-009E73)
 
-**hemoflow** simulates red-blood-cell (RBC) suspensions in microfluidic channels and turns the results into
-datasets for physics-informed machine learning. It is one library with plug-in/plug-out geometry, physics model,
-solver backend and ML model.
-
-> **Current setup: 2D microfluidics.** Every result in this repository is a 2D simulation in the channel-width plane
-> of a microfluidic device (channels 80–150 µm wide, steady laminar flow, Re ≤ 60), across 13 channel shapes
-> (G1–G13). 3D geometries, arteries and PINN/PINO surrogates are the next stages ([roadmap](docs/roadmap.md)) —
-> the library already defines their interfaces, but no 3D or artery results are published yet.
+**hemoflow** simulates 2D red-blood-cell (RBC) suspensions in microfluidic channels (`V1` Newtonian, `V2` Bird–Carreau, `V4` Wu two-phase Euler–Euler across 13 channel shapes `G1`–`G13`, 80–150 µm wide, steady laminar flow, Re ≤ 60) with plug-in/plug-out geometry, physics closures, and solver backends ([validation](docs/validation.md), [data](docs/data.md)).
 
 > **How it was built:** The mathematical formulation and nondimensionalization ("star" units) were designed with a
 > human in the loop. **Mistral Large 4** (via Mistral Vibe) wrote the solver code and executed the 1,139-run
@@ -19,15 +12,6 @@ solver backend and ML model.
 
 - **Interactive explorer (GitHub Pages):** [`https://saikirankumarnalla.github.io/hemoflow-bench/`](https://saikirankumarnalla.github.io/hemoflow-bench/) — geometry & flow/blood sliders across `G1`–`G13` (1,139 `V1` Newtonian / `V2` Bird–Carreau / `V4` Wu Euler–Euler runs), $u^*(y)$ / $\varphi(y)$ outlet profiles, and RBCs advected along RK4 streamlines weighted by $\varphi(x,y)$ to show the cell-free layer.
 - **Documentation:** [`docs/index.md`](docs/index.md) — user guide, models, validation, data, roadmap, plug-in guide.
-
-## Stages
-
-| Stage | Setup | Status |
-|---|---|---|
-| **1** | **2D microfluidics** — G1–G13 channel shapes, V1 Newtonian / V2 Bird–Carreau / V4 two-phase Euler–Euler, validated against published benchmarks ([validation](docs/validation.md), [data](docs/data.md)) | ✅ done: 1,139 runs |
-| 2 | 3D microfluidic channels (extrusion of the 2D families, STL import) | interface defined, runs next |
-| 3 | Arteries (centreline / STL import, vascular boundary conditions) | interface defined |
-| 4 | Physics-informed surrogates (PINN / PINO, neural operators) trained on stage 1–3 data | scaffold in `hemoflow.ml` |
 
 ## By the numbers
 
@@ -139,6 +123,14 @@ Full-HD versions: [`docs/animations/`](docs/animations/) (MP4).
 | ![](docs/figures/fig09_comsol_2023.png) | ![](docs/figures/fig10_data_scaling.png) |
 
 All figures and captions: [`docs/data.md`](docs/data.md).
+
+## Next extensions
+
+Interfaces for the next stages live in the package (no 3D, vascular, or trained surrogate results are published yet — see [`docs/roadmap.md`](docs/roadmap.md)):
+
+- **3D microfluidic channels** — extrusion of the 2D families and STL/STEP import (`hemoflow/geometry/volumetric/`)
+- **Arteries & vascular geometries** — centreline / STL import and vascular boundary conditions (`hemoflow/geometry/vascular/`)
+- **Physics-informed & neural-operator surrogates (PINN / PINO / FNO / MGN)** — surrogate interfaces trained on the multi-fidelity corpus (`hemoflow/ml/`, `pinn/`)
 
 ## Credits
 
