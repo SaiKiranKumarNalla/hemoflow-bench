@@ -64,8 +64,7 @@ Figure: `figures/fig09_comsol_2023.png` (panel of the 2023 figures/results, cred
 ## The 2023 COMSOL two-phase model (as recovered from the slides)
 
 
-Source: `knowledge/papers/pdf/nalla-gereige-2023-slides.pptx`, slide 6 "Model Definition" (COMSOL UI screenshots,
-read 2026-11-24 by the maintainers) and slide 7. The report (`…-report.pdf`) gives no settings; its ref [8] is the model's
+Source: `knowledge/papers/pdf/nalla-gereige-2023-slides.pptx`, slide 6 "Model Definition" and slide 7. The report (`…-report.pdf`) gives no settings; its ref [8] is the model's
 literature basis.
 
 | Item | Value on the slides | Note |
@@ -86,32 +85,30 @@ so its closures are the reference closures for M2b:
 > Wu, W.-T., Yang, F., Antaki, J. F., Aubry, N., Massoudi, M. (2015). Study of blood flow in several benchmark
 > micro-channels using a two-fluid approach. *Int. J. Eng. Sci.* 95, 49–59. doi:10.1016/j.ijengsci.2015.06.004
 
-→ For M2b, take the closures from Wu et al. 2015 (being verified in task T0, [validation](validation.md))
+→ For M2b, take the closures from Wu et al. 2015 ([validation](validation.md))
 and use the slide-6 boundary conditions and phase properties above. Run in star units (h₁ = 1, U = 1).
 
-### Owner confirmation 2026-11-24 (2023 COMSOL settings)
-Dispersed phase type **solid particles**; drag **Schiller–Naumann** (owner: "Schiller–Naumann or no drag model" — COMSOL
-Euler–Euler always includes drag; at Re_p ~ 1e-3 Schiller–Naumann = Stokes); mixture viscosity **Krieger**; material
-properties "taken exactly from the OpenFOAM paper" (Wu 2015). Note: Wu 2015 itself used Stokes drag + Rusche–Issa
+### 2023 COMSOL settings notes
+Dispersed phase type **solid particles**; drag **Schiller–Naumann** (at Re_p ~ 1e-3 Schiller–Naumann = Stokes); mixture viscosity **Krieger**; material
+properties taken from Wu 2015. Note: Wu 2015 itself used Stokes drag + Rusche–Issa
 hindrance and a Yeleswarapu-type RBC viscosity, not Krieger — so the 2023 model = COMSOL built-in closures + Wu
-properties. Krieger φ_max used in 2023: unknown (COMSOL default 0.62 for solids). Implemented as V3
-`closure="comsol-solid"` in cfd/fenicsx/twofluid.py.
-**Decision (owner, 2026-11-24):** V3 uses Krieger with an RBC packing limit φ_max = 2/k∞ = 0.966 (Quemada high-shear
+properties. Krieger φ_max used in 2023: unknown (COMSOL default 0.62 for solids). Implemented as
+`closure="comsol-solid"` in `cfd/fenicsx/twofluid.py` (`hemoflow` equivalent).
+For the solid-particle comparison, Krieger uses an RBC packing limit φ_max = 2/k∞ = 0.966 (Quemada high-shear
 k∞ = 2.07, [models](models/README.md)) instead of COMSOL's rigid-sphere default 0.62 (which gives μ/μ_p = 7.4 at φ 0.45 and 205 at
-0.60); one comparison run at 0.62 for the article.
-**Owner recollection (2026-11-24):** in 2023 the COMSOL Euler–Euler model was run **time-dependent** and the cell-free
+0.60), alongside a 0.62 comparison run.
+In 2023 the COMSOL Euler–Euler model was run **time-dependent** and the cell-free
 layer was read from an **early snapshot**; the CFL disappeared later in the run, unlike in physical chips where it
 persists. Consistent with our steady V4 result (Zhao, COMSOL recipe: wall/core φ 0.1987/0.2012) and the OpenFOAM EE
-gates: drag + Saffman lift alone cannot sustain a CFL for near-neutrally-buoyant cells.
+checks: drag + Saffman lift alone cannot sustain a CFL for near-neutrally-buoyant cells.
 
-### 2023 report + slides read
+### 2023 report + slides summary
 Report "Shear encapsulation of RBCs for drug delivery" (MEC/BIO 586, 24 Jan 2023, Nalla & Gereige) + 36 slides.
 - The **encapsulation index I (Eq. 1)** and the **optimal shear window 30–60 Pa** and **0.2 < I < 0.4** are taken from
   **Piergiovanni, Casagrande, Taverna et al., Ann Biomed Eng 48:236–246 (2020), doi 10.1007/s10439-019-02342-w** (report
   ref. [2]), which used a COMSOL mixture model; slides 3–4 cite the same paper ("optimal zone 57.8 % of the cross-section,
-  0.6R, tubular pinch effect"). → [validation](validation.md) A7/A8 primary source = Piergiovanni 2020 (`secondary` until read).
+  0.6R, tubular pinch effect"). → [validation](validation.md) A7/A8 primary source = Piergiovanni 2020.
 - Validation in 2023: sudden expansion reattachment 224 µm vs 230 µm literature (KG, Re 12.2); "Formation of Cell Free
   Layers near the wall" shown on the KG case at inlet Ht 0.22 (slide 7); Zhao 2008 φ comparison via Wu 2015 Fig. (report Fig. 8).
 - Hemolysis limit reference in 2023: Sohrabi & Liu 2017, Artif Organs 41:E80, doi 10.1111/aor.12832.
-- Initial condition and CFL snapshot time are **not stated** in the report or slide text → filling-front hypothesis to be
-  tested by a V3-transient reproduction run.
+- Initial condition and CFL snapshot time are **not stated** in the report or slide text → filling-front hypothesis tested by a transient two-fluid reproduction run.

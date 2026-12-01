@@ -7,8 +7,7 @@
 > **How it was built:** The mathematical formulation and nondimensionalization ("star" units) were designed with a
 > human in the loop. **Mistral Large 4** (via Mistral Vibe) wrote the solver code and executed the 1,139-run
 > simulation corpus on sandboxed GCP SPOT CPU VMs (up to 32-vCPU `c2d-standard-32`), self-iterating on solver and
-> convergence issues; **Gemini 4 Neon** and **Claude Opus 5.5** served as orchestrators and reviewers verifying
-> physics and bugs, stepping in whenever an issue could not be resolved autonomously.
+> convergence issues.
 
 - **Interactive explorer (GitHub Pages):** [`https://saikirankumarnalla.github.io/hemoflow-bench/`](https://saikirankumarnalla.github.io/hemoflow-bench/) — geometry & flow/blood sliders across `G1`–`G13` (1,139 `V1` Newtonian / `V2` Bird–Carreau / `V4` Wu Euler–Euler runs), $u^*(y)$ / $\varphi(y)$ outlet profiles, and RBCs advected along RK4 streamlines weighted by $\varphi(x,y)$ to show the cell-free layer.
 - **Documentation:** [`docs/index.md`](docs/index.md) — user guide, models, validation, data, roadmap, plug-in guide.

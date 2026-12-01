@@ -19,7 +19,7 @@ interactive explorer. Start at the [user guide](user-guide/install.md) or the
 | [models/](models/README.md) | Index of the physics pages (reorganised from the former `2-theory` / `3-methods` chapters) |
 | [Star units and dimensionless groups](models/star-units.md) | Scales, Re / Cu / β / φ groups, nondimensional equations |
 | [Single-phase model (M1; V1/V2)](models/single-phase.md) | Generalized-Newtonian flow, Carreau/Casson/Quemada, Poiseuille reference |
-| [Two-phase models (M2; V3/V4)](models/two-phase.md) | Mixture + Phillips migration, Euler–Euler with Wu 2015 closures, wall lift, CFL, steady FEniCSx formulation |
+| [Two-phase models (M2; V4)](models/two-phase.md) | Mixture + Phillips migration, Euler–Euler with Wu 2015 closures, wall lift, CFL, steady FEniCSx formulation |
 | [Post-processing metrics](models/post-processing.md) | Shear windows, time-aware dose, hemolysis index, encapsulation index |
 | [Blood rheology and patient vector](models/blood-rheology.md) | Synthetic patient blood vector, Hct ranges, φ-dependent viscosity, carrier fluids |
 | [Hierarchy, surrogates, corpus design](models/hierarchy.md) | Fidelity levels L0–L3, surrogates S0–S2, Monte-Carlo, corpus tiers and run counts |

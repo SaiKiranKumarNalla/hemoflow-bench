@@ -45,7 +45,7 @@ examples/  docs/  site/  tests/ (mirror package)  recipes/ (corpus designs jsonl
   third-party packages plug in via entry points group `hemoflow.plugins`.
 
 ## Rules
-- Physics is frozen at the corpus model (RELEASE_T20 + T25): refactor must be behaviour-preserving; golden tests compare
+- Physics is frozen at the corpus model: refactor must be behaviour-preserving; golden tests compare
   new vs old outputs on Poiseuille, KG, Wu D2 low (Δp*, φ slices) within 1e-6 relative.
 - Host-safe import: `import hemoflow` never imports dolfinx/ufl/petsc/torch; heavy deps imported lazily in backends/ml.
 - Old top-level folders (`campaign/ cfd/ rbc/ pinn/ tools/`) become thin deprecated shims or move to `recipes/`/`archive/`;

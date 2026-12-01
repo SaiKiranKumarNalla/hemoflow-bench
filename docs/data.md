@@ -145,7 +145,7 @@ Figures use the latest manifest row per M1 run, and include only `ok` runs excep
 - `fig08_window_fraction.png` — all 366 ok M1 runs, recomputed from outlet profiles with stated reference scales; screening only, not exposure or encapsulation; `tools/portfolio/legacy_figures.py`.
 - `fig10_data_scaling.png` — measured wall times and cell counts for 366 ok M1 runs, with an illustrative 3D estimate; `tools/portfolio/scaling.py`.
 
-### T13b candidates
+### Extended geometry candidates
 
 - `../animations/anim01_particles_G2.gif` and `.mp4` — M1_G2_000; `tools/portfolio/animations.py`.
 - `../animations/anim01_particles_G3.gif` and `.mp4` — M1_G3_000; `tools/portfolio/animations.py`.

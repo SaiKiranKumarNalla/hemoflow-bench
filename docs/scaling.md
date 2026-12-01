@@ -76,7 +76,6 @@ fields (u, v, τ, φ, I) from L1; **S2** = S1 pretrained on L1, fine-tuned on L2
 design: optimise (geometry, flow) per synthetic patient vector on S0/S2 under the HI constraint, Monte-Carlo
 uncertainty propagation (MC-2), verify top designs with L2 ([methods](models/hierarchy.md)).
 
-The paired four-variant corpus now **in progress** (V1 Newtonian, V2 Carreau, V3 Euler–Euler drag+lift,
-V4 Euler–Euler full — same mesh per design, common plasma-viscosity scale, steady FEniCSx two-fluid
-production solver with OpenFOAM gates) is exactly the L1 bulk-data layer of this plan; **no v2 results are
-claimed in this portfolio**.
+The paired corpus (`V1` Newtonian, `V2` Bird–Carreau, `V4` Wu Euler–Euler full — same mesh per design, common
+carrier-viscosity scale, steady FEniCSx two-fluid production solver with OpenFOAM single-phase solves) serves as
+the L1 bulk-data layer for surrogate training and evaluation.
