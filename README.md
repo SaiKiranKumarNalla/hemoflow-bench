@@ -1,6 +1,6 @@
 # hemoflow
 
-[![tests](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml/badge.svg)](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml) ![python](https://img.shields.io/badge/python-3.10%2B-blue) [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE) ![runs](https://img.shields.io/badge/CFD%20runs-1,139-0072B2) ![families](https://img.shields.io/badge/geometry%20families-13-009E73)
+[![tests](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml/badge.svg)](https://github.com/SaiKiranKumarNalla/hemoflow-bench/actions/workflows/tests.yml) ![python](https://img.shields.io/badge/python-3.10%2B-blue) [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE) ![runs](https://img.shields.io/badge/CFD%20runs-1,139-0072B2) ![families](https://img.shields.io/badge/geometry%20families-13-009E73) ![Mistral Vibe](https://img.shields.io/badge/built%20with-Mistral%20Vibe-FA520F?logo=mistralai&logoColor=white)
 
 **hemoflow** simulates 2D red-blood-cell (RBC) suspensions in microfluidic channels (`V1` Newtonian, `V2` Bird–Carreau, `V4` Wu two-phase Euler–Euler across 13 channel shapes `G1`–`G13`, 80–150 µm wide, steady laminar flow, Re ≤ 60) with plug-in/plug-out geometry, physics closures, and solver backends ([validation](docs/validation.md), [data](docs/data.md)).
 
